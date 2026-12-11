@@ -822,8 +822,8 @@ footer {
         </div>
 
         <div id="loginForm">
-            <label for="loginUser">User ID or Username</label>
-            <input id="loginUser" type="text" placeholder="Enter your User ID or username">
+            <label for="loginUser">Email address</label>
+            <input id="loginUser" type="email" autocomplete="username" placeholder="Enter your email address">
 
             <label for="loginPassword">Password</label>
             <input id="loginPassword" type="password" placeholder="Enter password">
@@ -842,6 +842,9 @@ footer {
                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%2320334c'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' fill='white' font-size='30'%3E%2B%3C/text%3E%3C/svg%3E">
             <input type="file" id="registrationPhoto" accept="image/*"
                    onchange="previewPhoto(this,'registrationPreview')">
+
+            <label for="newEmail">Email address</label>
+            <input id="newEmail" type="email" autocomplete="email" placeholder="Enter your email address" required>
 
             <label for="newUserId">User ID</label>
             <input id="newUserId" type="text" placeholder="Create a User ID">
@@ -1243,9 +1246,10 @@ footer {
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /*
-  FRONTEND DEMO ONLY
+  SUPABASE-BACKED WORKSPACE
 
   This standalone HTML stores demo profile data in the browser.
   It does not provide secure server-side authentication, shared
@@ -1254,213 +1258,130 @@ footer {
   Connect a backend before using it with real users or private files.
 */
 
+const SUPABASE_URL = 'https://nnsfbszhaurjpwskwtey.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_8E2TmvfBrJQLD0TqmZdzuw_NpJW-NEh';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const defaultAvatar =
 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect width="100%25" height="100%25" fill="%2320334c"/%3E%3Ctext x="50%25" y="58%25" text-anchor="middle" fill="white" font-size="30"%3ET%3C/text%3E%3C/svg%3E';
 
 let currentUser = null;
 
-function getUsers() {
-    try {
-        return JSON.parse(localStorage.getItem('tekgo_users') || '[]');
-    } catch {
-        return [];
-    }
-}
-
-function saveUsers(users) {
-    localStorage.setItem('tekgo_users', JSON.stringify(users));
-}
-
 function showRegistration() {
     document.getElementById('loginForm').style.display = 'none';
     document.getElementById('registrationForm').style.display = 'block';
 }
-
 function showLogin() {
     document.getElementById('registrationForm').style.display = 'none';
     document.getElementById('loginForm').style.display = 'block';
 }
-
 function previewPhoto(input, targetId) {
     const file = input.files && input.files[0];
     if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-        alert('Please select an image file.');
-        input.value = '';
-        return;
-    }
-
+    if (!file.type.startsWith('image/')) { alert('Please select an image file.'); input.value=''; return; }
     const reader = new FileReader();
-
-    reader.onload = function(event) {
-        document.getElementById(targetId).src = event.target.result;
-    };
-
+    reader.onload = event => { document.getElementById(targetId).src = event.target.result; };
     reader.readAsDataURL(file);
 }
-
-function registerUser() {
+async function registerUser() {
+    const email = document.getElementById('newEmail').value.trim().toLowerCase();
     const userId = document.getElementById('newUserId').value.trim();
     const username = document.getElementById('newUsername').value.trim();
     const password = document.getElementById('newPassword').value;
+    if (!email || !userId || !username || !password) { alert('Complete email, User ID, username and password.'); return; }
+    if (password.length < 8) { alert('Password must contain at least 8 characters.'); return; }
     const photoInput = document.getElementById('registrationPhoto');
-
-    if (!userId || !username || !password) {
-        alert('Please complete User ID, username and password.');
-        return;
-    }
-
-    if (password.length < 6) {
-        alert('Password must contain at least 6 characters.');
-        return;
-    }
-
-    const users = getUsers();
-
-    const exists = users.some(user =>
-        user.userId.toLowerCase() === userId.toLowerCase() ||
-        user.username.toLowerCase() === username.toLowerCase()
-    );
-
-    if (exists) {
-        alert('That User ID or username is already registered.');
-        return;
-    }
-
-    const finishRegistration = function(photo) {
-        users.push({
-            userId,
-            username,
-            password,
-            photo
-        });
-
-        saveUsers(users);
-
-        alert('Profile created. You can now sign in.');
-
-        document.getElementById('loginUser').value = userId;
-        document.getElementById('loginPassword').value = '';
-        showLogin();
-    };
-
-    if (photoInput.files && photoInput.files[0]) {
-        const reader = new FileReader();
-
-        reader.onload = function(event) {
-            finishRegistration(event.target.result);
-        };
-
-        reader.readAsDataURL(photoInput.files[0]);
+    if (photoInput.files?.[0] && photoInput.files[0].size > 5*1024*1024) { alert('Profile picture must be 5 MB or smaller.'); return; }
+    const { data, error } = await supabase.auth.signUp({
+        email, password,
+        options: { data: { user_id: userId, username } }
+    });
+    if (error) { alert(error.message); return; }
+    if (data.session && data.user) {
+        if (photoInput.files?.[0]) await uploadAvatar(photoInput.files[0], data.user.id);
+        await loadCurrentProfile();
+        alert('Account created successfully.');
+        showApplication();
     } else {
-        finishRegistration(defaultAvatar);
+        alert('Account created. Check your email to confirm the address, then sign in.');
+        document.getElementById('loginUser').value = email;
+        showLogin();
     }
 }
-
-function login() {
-    const identifier = document.getElementById('loginUser').value.trim();
+async function login() {
+    const email = document.getElementById('loginUser').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
-
-    if (!identifier || !password) {
-        alert('Enter your User ID or username and password.');
-        return;
-    }
-
-    // TEMPORARY DEVELOPMENT LOGIN ONLY. Replace with secure backend authentication.
-    const user = identifier.toLowerCase() === 'teboho' && password === '123456'
-        ? { userId: 'TEBOHO-ADMIN', username: 'Teboho', photo: defaultAvatar }
-        : getUsers().find(item =>
-            (item.userId.toLowerCase() === identifier.toLowerCase() ||
-             item.username.toLowerCase() === identifier.toLowerCase()) &&
-            item.password === password
-        );
-
-    if (!user) {
-        alert('Incorrect login details. Please try again.');
-        return;
-    }
-
-    currentUser = user;
-    localStorage.setItem('tekgo_session', user.userId);
+    if (!email || !password) { alert('Enter your email address and password.'); return; }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) { alert(error.message); return; }
+    await loadCurrentProfile();
     showApplication();
 }
-
+async function loadCurrentProfile() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { currentUser = null; return; }
+    const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+    if (error) { alert('Signed in, but profile could not be loaded: ' + error.message); return; }
+    let photo = defaultAvatar;
+    if (profile.avatar_path) {
+        const { data } = await supabase.storage.from('midnight-private').createSignedUrl(profile.avatar_path, 3600);
+        if (data?.signedUrl) photo = data.signedUrl;
+    }
+    currentUser = { id:user.id, userId:profile.user_id, username:profile.username, email:profile.email, photo };
+}
+async function uploadAvatar(file, userId) {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const path = userId + '/profile/avatar-' + Date.now() + '.' + ext;
+    const { error: uploadError } = await supabase.storage.from('midnight-private').upload(path, file, { upsert:true, contentType:file.type });
+    if (uploadError) { alert('Profile picture upload failed: ' + uploadError.message); return; }
+    const { error } = await supabase.from('profiles').update({ avatar_path:path }).eq('id', userId);
+    if (error) alert('Could not save profile picture: ' + error.message);
+}
 function showApplication() {
     if (!currentUser) return;
-
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('application').style.display = 'flex';
-
     document.getElementById('headerUsername').textContent = currentUser.username;
     document.getElementById('headerUserId').textContent = 'User ID: ' + currentUser.userId;
     document.getElementById('headerPhoto').src = currentUser.photo || defaultAvatar;
-
-    document.getElementById('currentDate').textContent =
-        new Date().toLocaleDateString(undefined, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
-
-function logout() {
+async function logout() {
+    await supabase.auth.signOut();
     currentUser = null;
-    localStorage.removeItem('tekgo_session');
-
     document.getElementById('application').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('loginPassword').value = '';
 }
-
 function openProfile() {
     if (!currentUser) return;
-
     document.getElementById('editUserId').value = currentUser.userId;
     document.getElementById('editUsername').value = currentUser.username;
     document.getElementById('headerPhoto').src = currentUser.photo || defaultAvatar;
-
     document.getElementById('profileDialog').style.display = 'flex';
 }
-
-function closeProfile() {
-    document.getElementById('profileDialog').style.display = 'none';
-}
-
-function saveProfile() {
+function closeProfile() { document.getElementById('profileDialog').style.display = 'none'; }
+async function saveProfile() {
     if (!currentUser) return;
-
-    const newUsername = document.getElementById('editUsername').value.trim();
-
-    if (!newUsername) {
-        alert('Username cannot be empty.');
-        return;
-    }
-
-    const users = getUsers();
-
-    const duplicate = users.some(user =>
-        user.userId !== currentUser.userId &&
-        user.username.toLowerCase() === newUsername.toLowerCase()
-    );
-
-    if (duplicate) {
-        alert('That username is already in use.');
-        return;
-    }
-
-    currentUser.username = newUsername;
-
-    const index = users.findIndex(user => user.userId === currentUser.userId);
-
-    if (index !== -1) {
-        users[index] = currentUser;
-        saveUsers(users);
-    }
-
+    const username = document.getElementById('editUsername').value.trim();
+    if (!username) { alert('Username cannot be empty.'); return; }
+    const { error } = await supabase.from('profiles').update({username, updated_at:new Date().toISOString()}).eq('id',currentUser.id);
+    if (error) { alert(error.message); return; }
+    const photoFile = document.getElementById('editPhoto').files?.[0];
+    if (photoFile) await uploadAvatar(photoFile,currentUser.id);
+    await loadCurrentProfile();
     document.getElementById('headerUsername').textContent = currentUser.username;
+    document.getElementById('headerPhoto').src = currentUser.photo;
     closeProfile();
+}
+async function restoreSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+        await loadCurrentProfile();
+        if (currentUser) { showApplication(); return; }
+    }
+    document.getElementById('application').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
 }
 
 function navigate(page, button) {
