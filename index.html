@@ -1125,8 +1125,8 @@ footer {
                             <h2>Upload Sole Trader Documents</h2>
                             <p style="margin-bottom:16px">Upload PDF documents only. Check that every page is clear and readable.</p>
                             <div class="br-form">
-                                <div><label for="soleIdFile">Owner's scanned ID / passport — PDF *</label><label class="br-upload"><strong>＋ Upload identity document</strong><small>Certified, clear scan. PDF format.</small><input id="soleIdFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleIdList')"><div class="br-file-list" id="soleIdList">No file selected</div></label></div>
-                                <div><label for="soleProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business name, activities, location and contact details.</small><input id="soleProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleProfileList')"><div class="br-file-list" id="soleProfileList">No file selected</div></label></div>
+                                <div><label for="soleIdFile">Owner's scanned ID / passport — PDF *</label><label class="br-upload"><strong>＋ Upload identity document</strong><small>Certified, clear scan. PDF format.</small><input id="soleIdFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleIdList')"><div class="br-file-list" id="soleIdList">No file selected</div></label><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="soleIdMissing" type="checkbox" style="width:auto"> I don't have this document yet</label></div>
+                                <div><label for="soleProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business name, activities, location and contact details.</small><input id="soleProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleProfileList')"><div class="br-file-list" id="soleProfileList">No file selected</div></label><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="soleProfileMissing" type="checkbox" style="width:auto"> I don't have this document yet</label></div>
                                 <div><label for="soleBusinessName">Proposed business / trading name</label><input id="soleBusinessName" type="text" placeholder="Enter business name"></div>
                                 <div><label for="soleActivity">Business activity</label><input id="soleActivity" type="text" placeholder="What will the business do?"></div>
                                 <div><label for="soleNotes">Additional information</label><textarea id="soleNotes" placeholder="Any other details (optional)"></textarea></div>
@@ -1158,8 +1158,8 @@ footer {
                             <h2>Upload Company Documents</h2>
                             <p style="margin-bottom:16px">Upload the identity PDFs for all relevant directors/shareholders, plus the company profile.</p>
                             <div class="br-form">
-                                <div><label for="companyIdFiles">Directors' / shareholders' scanned IDs — PDF *</label><label class="br-upload"><strong>＋ Upload identity documents</strong><small>Select multiple PDF files if there is more than one director/shareholder.</small><input id="companyIdFiles" type="file" accept="application/pdf,.pdf" multiple onchange="showSelectedFiles(this,'companyIdList')"><div class="br-file-list" id="companyIdList">No files selected</div></label></div>
-                                <div><label for="companyProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business activities, ownership, management and registered address.</small><input id="companyProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'companyProfileList')"><div class="br-file-list" id="companyProfileList">No file selected</div></label></div>
+                                <div><label for="companyIdFiles">Directors' / shareholders' scanned IDs — PDF *</label><label class="br-upload"><strong>＋ Upload identity documents</strong><small>Select multiple PDF files if there is more than one director/shareholder.</small><input id="companyIdFiles" type="file" accept="application/pdf,.pdf" multiple onchange="showSelectedFiles(this,'companyIdList')"><div class="br-file-list" id="companyIdList">No files selected</div></label><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="companyIdMissing" type="checkbox" style="width:auto"> I don't have these documents yet</label></div>
+                                <div><label for="companyProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business activities, ownership, management and registered address.</small><input id="companyProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'companyProfileList')"><div class="br-file-list" id="companyProfileList">No file selected</div></label><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="companyProfileMissing" type="checkbox" style="width:auto"> I don't have this document yet</label></div>
                                 <div><label for="companyName">Proposed company name</label><input id="companyName" type="text" placeholder="e.g. Example Holdings (Pty) Ltd"></div>
                                 <div><label for="companyActivity">Business activity</label><input id="companyActivity" type="text" placeholder="What will the company do?"></div>
                                 <div><label for="companyNotes">Additional information</label><textarea id="companyNotes" placeholder="Directors, shareholders or other details (optional)"></textarea></div>
@@ -1517,10 +1517,15 @@ function sendRegistrationWhatsApp(type) {
     const profileInput = document.getElementById(isSole ? 'soleProfileFile' : 'companyProfileFile');
     const idFiles = Array.from(idInput.files || []);
     const profileFiles = Array.from(profileInput.files || []);
-    if (!idFiles.length || !profileFiles.length) {
-        alert('Please upload the required ID PDF and business profile PDF before sending.');
+    const idMissing = document.getElementById(isSole ? 'soleIdMissing' : 'companyIdMissing').checked;
+    const profileMissing = document.getElementById(isSole ? 'soleProfileMissing' : 'companyProfileMissing').checked;
+    if ((!idFiles.length && !idMissing) || (!profileFiles.length && !profileMissing)) {
+        alert('Upload each document you have, or tick the option to tell us it is not available yet.');
         return;
     }
+    const missingDocuments = [];
+    if (!idFiles.length && idMissing) missingDocuments.push(isSole ? "Owner's ID / passport" : "Directors' / shareholders' ID documents");
+    if (!profileFiles.length && profileMissing) missingDocuments.push('Business profile');
     const name = document.getElementById(isSole ? 'soleBusinessName' : 'companyName').value.trim();
     const activity = document.getElementById(isSole ? 'soleActivity' : 'companyActivity').value.trim();
     const notes = document.getElementById(isSole ? 'soleNotes' : 'companyNotes').value.trim();
@@ -1530,10 +1535,11 @@ function sendRegistrationWhatsApp(type) {
         name ? 'Business name: ' + name : '',
         activity ? 'Business activity: ' + activity : '',
         'Identity PDF(s) selected: ' + idFiles.map(file => file.name).join(', '),
-        'Business profile PDF: ' + profileFiles.map(file => file.name).join(', '),
+        profileFiles.length ? 'Business profile PDF: ' + profileFiles.map(file => file.name).join(', ') : '',
+        missingDocuments.length ? 'Documents not currently available: ' + missingDocuments.join(', ') : '',
         notes ? 'Additional information: ' + notes : '',
         '',
-        'I will attach the PDF documents in this WhatsApp chat.'
+        'Once we are connected on WhatsApp, we can discuss how to provide or obtain any missing documents. I will attach the PDFs I currently have in this chat.'
     ].filter(Boolean).join('\n');
     window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
 }
