@@ -70,7 +70,8 @@ button {
     border-bottom: 1px solid var(--line);
 }
 
-.brand-mark {
+ .brand-mark {
+    object-fit: contain;
     width: 39px;
     height: 39px;
     background: linear-gradient(145deg, #3988ff, #7258e8);
@@ -167,7 +168,8 @@ button {
     font-size: 23px;
 }
 
-.small-logo {
+ .small-logo {
+    object-fit: contain;
     width: 33px;
     height: 33px;
     background: linear-gradient(145deg, #3988ff, #7258e8);
@@ -788,7 +790,7 @@ footer {
 <section class="login-screen" id="loginScreen">
     <div class="login-box">
         <div class="login-brand">
-            <div class="brand-mark">T</div>
+            <img class="brand-mark" src="https://raw.githubusercontent.com/Lekoetje/TEK.GO-MID-NIT-LEK/main/file_0000000038f08211a60f6d6a3e24f78c.png" alt="TEK.GO logo">
             <h1>TEK.GO | MID@NIT | LEK.</h1>
             <p>YOUR DIGITAL WORKSPACE</p>
         </div>
@@ -898,7 +900,7 @@ footer {
         <header class="topbar">
             <button class="menu-btn" onclick="toggleSidebar()">☰</button>
 
-            <div class="small-logo">T</div>
+            <img class="small-logo" src="https://raw.githubusercontent.com/Lekoetje/TEK.GO-MID-NIT-LEK/main/file_0000000038f08211a60f6d6a3e24f78c.png" alt="TEK.GO logo">
 
             <div class="search">
                 <span>⌕</span>
@@ -1262,11 +1264,14 @@ function login() {
         return;
     }
 
-    const user = getUsers().find(item =>
-        (item.userId.toLowerCase() === identifier.toLowerCase() ||
-         item.username.toLowerCase() === identifier.toLowerCase()) &&
-        item.password === password
-    );
+    // TEMPORARY DEVELOPMENT LOGIN ONLY. Replace with secure backend authentication.
+    const user = identifier.toLowerCase() === 'teboho' && password === '123456'
+        ? { userId: 'TEBOHO-ADMIN', username: 'Teboho', photo: defaultAvatar }
+        : getUsers().find(item =>
+            (item.userId.toLowerCase() === identifier.toLowerCase() ||
+             item.username.toLowerCase() === identifier.toLowerCase()) &&
+            item.password === password
+        );
 
     if (!user) {
         alert('Incorrect login details. Please try again.');
