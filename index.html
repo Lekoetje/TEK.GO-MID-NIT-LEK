@@ -684,6 +684,32 @@ footer {
     text-align: center;
 }
 
+
+/* BUSINESS REGISTRATION */
+.br-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.br-tab{background:#13233a;border:1px solid var(--line);color:#aebed2;padding:12px 17px;font-weight:700;font-size:12px}
+.br-tab.active{background:#1d3c63;border-color:var(--blue);color:#fff}
+.br-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:16px;align-items:start}
+.br-card{background:var(--panel);border:1px solid var(--line);padding:20px;min-width:0}
+.br-card h2{font-size:15px;margin-bottom:10px}
+.br-card p,.br-card li{font-size:12px;line-height:1.75;color:#aebed2}
+.br-card ul{padding-left:19px;margin:10px 0}
+.br-note{border-left:3px solid var(--cyan);background:#14263b;padding:12px;margin-top:14px;color:#b8c9dc;font-size:11px;line-height:1.7}
+.br-form{display:grid;gap:13px}
+.br-form label{display:block;font-size:11px;color:#b9c7d9;margin-bottom:7px}
+.br-form input[type=text],.br-form textarea{width:100%;background:#0b1728;border:1px solid #2b405d;color:#fff;padding:12px;outline:none}
+.br-form textarea{min-height:76px;resize:vertical}
+.br-upload{display:block;border:1px dashed #49688e;background:#101f33;padding:15px;cursor:pointer}
+.br-upload strong{display:block;color:#eaf2ff;font-size:12px;margin-bottom:5px}
+.br-upload small{display:block;color:var(--muted);font-size:10px;line-height:1.6}
+.br-upload input{display:block;width:100%;margin-top:12px;color:#b9c7d9;font-size:11px}
+.br-file-list{font-size:10px;color:#72c9a8;line-height:1.7;margin-top:7px;overflow-wrap:anywhere}
+.br-send{width:100%;background:#16875b;border:0;color:white;padding:14px;font-size:12px;font-weight:800}
+.br-send:hover{background:#11724c}
+.br-muted{font-size:10px!important;color:#8194ad!important;margin-top:10px}
+.br-panel{display:none}.br-panel.active{display:block}
+@media(max-width:850px){.br-layout{grid-template-columns:1fr}}
+
 /* RESPONSIVE */
 
 @media(max-width: 1000px) {
@@ -1068,6 +1094,83 @@ footer {
                 </div>
             </section>
 
+
+            <!-- BUSINESS REGISTRATION -->
+            <section class="subpage" id="businessRegistrationPage">
+                <div class="page-heading">
+                    <div><h1>Business Registration</h1><p>Prepare your documents and send your registration request.</p></div>
+                    <button class="secondary-btn" onclick="navigate('dashboard')">← Back to Dashboard</button>
+                </div>
+                <div class="br-tabs" role="tablist" aria-label="Registration type">
+                    <button class="br-tab active" id="soleTab" onclick="selectRegistrationType('sole')">SOLE TRADER</button>
+                    <button class="br-tab" id="companyTab" onclick="selectRegistrationType('company')">COMPANY REGISTRATION</button>
+                </div>
+
+                <div class="br-panel active" id="solePanel">
+                    <div class="br-layout">
+                        <article class="br-card">
+                            <h2>Sole Trader Registration</h2>
+                            <p>A sole trader is one person operating a business in their own name. You keep control, but you are personally responsible for the business's debts and obligations.</p>
+                            <h2 style="margin-top:18px">Documents to prepare</h2>
+                            <ul>
+                                <li><strong>Certified National ID or passport:</strong> a clear, readable scanned PDF of the owner's identification.</li>
+                                <li><strong>Business profile (PDF):</strong> a short profile explaining the business name, activities, products or services, location and contact details. This is requested for our preparation and records; it is not listed by OBFC as a universal statutory upload.</li>
+                                <li><strong>Premises agreement:</strong> lease or sublease, where applicable to the business premises or licensing activity.</li>
+                                <li><strong>Additional activity documents:</strong> health inspection, food-handler certificate or other approvals may be needed for regulated activities.</li>
+                            </ul>
+                            <div class="br-note">The OBFC application also asks for the owner's personal details, address, marital status, business activities and business location. A foreign applicant may need a business permit and local representative.</div>
+                            <p class="br-muted">Official guide: <a href="https://businessregistrations.gov.ls/sole-proprietor/" target="_blank" rel="noopener" style="color:#78adff">OBFC Sole Proprietor Guide</a>.</p>
+                        </article>
+                        <div class="br-card">
+                            <h2>Upload Sole Trader Documents</h2>
+                            <p style="margin-bottom:16px">Upload PDF documents only. Check that every page is clear and readable.</p>
+                            <div class="br-form">
+                                <div><label for="soleIdFile">Owner's scanned ID / passport — PDF *</label><label class="br-upload"><strong>＋ Upload identity document</strong><small>Certified, clear scan. PDF format.</small><input id="soleIdFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleIdList')"><div class="br-file-list" id="soleIdList">No file selected</div></label></div>
+                                <div><label for="soleProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business name, activities, location and contact details.</small><input id="soleProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'soleProfileList')"><div class="br-file-list" id="soleProfileList">No file selected</div></label></div>
+                                <div><label for="soleBusinessName">Proposed business / trading name</label><input id="soleBusinessName" type="text" placeholder="Enter business name"></div>
+                                <div><label for="soleActivity">Business activity</label><input id="soleActivity" type="text" placeholder="What will the business do?"></div>
+                                <div><label for="soleNotes">Additional information</label><textarea id="soleNotes" placeholder="Any other details (optional)"></textarea></div>
+                                <button class="br-send" onclick="sendRegistrationWhatsApp('sole')">SEND VIA WHATSAPP ↗</button>
+                                <p class="br-muted">Your PDFs are selected in this form. WhatsApp does not allow a website to attach files automatically, so attach the selected PDFs in the WhatsApp chat after it opens.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="br-panel" id="companyPanel">
+                    <div class="br-layout">
+                        <article class="br-card">
+                            <h2>Company Registration</h2>
+                            <p>A company is a separate legal entity from its shareholders. It is managed by directors and has ongoing filing and record-keeping duties.</p>
+                            <h2 style="margin-top:18px">Documents to prepare</h2>
+                            <ul>
+                                <li><strong>Certified ID/passport PDFs:</strong> for each subscriber/shareholder and director as required. Each director must also consent to act.</li>
+                                <li><strong>Business profile (PDF):</strong> business overview, proposed activities, address, ownership/management summary and contact details. This is a supporting profile for our preparation, not a substitute for statutory forms.</li>
+                                <li><strong>Company name and details:</strong> proposed company name (normally ending in (Pty) Ltd for a private company), business activities, registered office and share structure.</li>
+                                <li><strong>Articles of Incorporation:</strong> standard or prepared articles, signed by the shareholders/promoters.</li>
+                                <li><strong>Required forms:</strong> incorporation application and director consent forms; additional forms or documents may apply depending on the ownership and application.</li>
+                                <li><strong>Premises proof:</strong> lease/sublease and any activity-specific approvals if required for licensing.</li>
+                            </ul>
+                            <div class="br-note">For a private company, OBFC describes 1–50 shareholders and at least one director. The Registrar may require additional information depending on the company structure. Existing companies may also need their Company Extract and Certificate of Incorporation for tax or licensing processes.</div>
+                            <p class="br-muted">Official guide: <a href="https://businessregistrations.gov.ls/private-company/" target="_blank" rel="noopener" style="color:#78adff">OBFC Private Company Guide</a>.</p>
+                        </article>
+                        <div class="br-card">
+                            <h2>Upload Company Documents</h2>
+                            <p style="margin-bottom:16px">Upload the identity PDFs for all relevant directors/shareholders, plus the company profile.</p>
+                            <div class="br-form">
+                                <div><label for="companyIdFiles">Directors' / shareholders' scanned IDs — PDF *</label><label class="br-upload"><strong>＋ Upload identity documents</strong><small>Select multiple PDF files if there is more than one director/shareholder.</small><input id="companyIdFiles" type="file" accept="application/pdf,.pdf" multiple onchange="showSelectedFiles(this,'companyIdList')"><div class="br-file-list" id="companyIdList">No files selected</div></label></div>
+                                <div><label for="companyProfileFile">Business profile — PDF *</label><label class="br-upload"><strong>＋ Upload business profile</strong><small>Include business activities, ownership, management and registered address.</small><input id="companyProfileFile" type="file" accept="application/pdf,.pdf" onchange="showSelectedFiles(this,'companyProfileList')"><div class="br-file-list" id="companyProfileList">No file selected</div></label></div>
+                                <div><label for="companyName">Proposed company name</label><input id="companyName" type="text" placeholder="e.g. Example Holdings (Pty) Ltd"></div>
+                                <div><label for="companyActivity">Business activity</label><input id="companyActivity" type="text" placeholder="What will the company do?"></div>
+                                <div><label for="companyNotes">Additional information</label><textarea id="companyNotes" placeholder="Directors, shareholders or other details (optional)"></textarea></div>
+                                <button class="br-send" onclick="sendRegistrationWhatsApp('company')">SEND VIA WHATSAPP ↗</button>
+                                <p class="br-muted">Your PDFs are selected in this form. WhatsApp does not allow a website to attach files automatically, so attach the selected PDFs in the WhatsApp chat after it opens.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- OTHER PAGES -->
             <section class="subpage" id="activity">
                 <div class="page-heading"><div><h1>Activity</h1><p>Workspace activity and recent actions.</p></div></div>
@@ -1382,7 +1485,66 @@ function navigate(page, button) {
     showAllFolders();
 }
 
+
+function selectRegistrationType(type) {
+    const sole = type === 'sole';
+    document.getElementById('solePanel').classList.toggle('active', sole);
+    document.getElementById('companyPanel').classList.toggle('active', !sole);
+    document.getElementById('soleTab').classList.toggle('active', sole);
+    document.getElementById('companyTab').classList.toggle('active', !sole);
+}
+
+function showSelectedFiles(input, targetId) {
+    const files = Array.from(input.files || []);
+    const target = document.getElementById(targetId);
+    if (!files.length) {
+        target.textContent = 'No file selected';
+        return;
+    }
+    const invalid = files.find(file => file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'));
+    if (invalid) {
+        alert('Please upload PDF files only.');
+        input.value = '';
+        target.textContent = 'No file selected';
+        return;
+    }
+    target.textContent = files.map(file => file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)').join(' · ');
+}
+
+function sendRegistrationWhatsApp(type) {
+    const isSole = type === 'sole';
+    const idInput = document.getElementById(isSole ? 'soleIdFile' : 'companyIdFiles');
+    const profileInput = document.getElementById(isSole ? 'soleProfileFile' : 'companyProfileFile');
+    const idFiles = Array.from(idInput.files || []);
+    const profileFiles = Array.from(profileInput.files || []);
+    if (!idFiles.length || !profileFiles.length) {
+        alert('Please upload the required ID PDF and business profile PDF before sending.');
+        return;
+    }
+    const name = document.getElementById(isSole ? 'soleBusinessName' : 'companyName').value.trim();
+    const activity = document.getElementById(isSole ? 'soleActivity' : 'companyActivity').value.trim();
+    const notes = document.getElementById(isSole ? 'soleNotes' : 'companyNotes').value.trim();
+    const label = isSole ? 'Sole Trader Registration' : 'Company Registration';
+    const message = [
+        'Hello, I would like assistance with ' + label + '.',
+        name ? 'Business name: ' + name : '',
+        activity ? 'Business activity: ' + activity : '',
+        'Identity PDF(s) selected: ' + idFiles.map(file => file.name).join(', '),
+        'Business profile PDF: ' + profileFiles.map(file => file.name).join(', '),
+        notes ? 'Additional information: ' + notes : '',
+        '',
+        'I will attach the PDF documents in this WhatsApp chat.'
+    ].filter(Boolean).join('\n');
+    window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
+}
+
+
 function openFolder(name) {
+    if (name === 'Business Registration') {
+        navigate('businessRegistrationPage');
+        selectRegistrationType('sole');
+        return;
+    }
     document.getElementById('folderTitle').textContent = name;
     document.getElementById('folderDescription').textContent =
         'Files and projects in ' + name + '.';
