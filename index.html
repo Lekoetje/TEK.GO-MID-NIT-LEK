@@ -810,6 +810,9 @@ footer {
         padding: 25px 20px;
     }
 }
+
+/* LOCAL WORKSPACE TOOLS */
+.br-form input,.br-form textarea{width:100%;background:#0b1728;border:1px solid #2b405d;color:#fff;padding:12px;outline:none}.br-form textarea{min-height:72px}.data-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:12px}.data-row:last-child{border-bottom:0}.data-row small{display:block;color:var(--muted);margin-top:5px}.data-row button{background:transparent;border:1px solid #40536d;color:#e7effb;padding:7px 10px;font-size:10px}.bar-line{display:grid;grid-template-columns:110px 1fr 35px;gap:10px;align-items:center;margin:13px 0;font-size:11px;color:var(--muted)}.bar-track{height:9px;background:#20334c}.bar-fill{height:100%;background:var(--blue)}
 </style>
 </head>
 
@@ -1179,40 +1182,19 @@ footer {
             </section>
 
             <!-- OTHER PAGES -->
-            <section class="subpage" id="activity">
-                <div class="page-heading"><div><h1>Activity</h1><p>Workspace activity and recent actions.</p></div></div>
-                <div class="empty-state"><strong>Activity Centre</strong>Activity records will appear here when connected to a database.</div>
-            </section>
+            <section class="subpage" id="activity"><div class="page-heading"><div><h1>Activity</h1><p>Recent actions saved in this browser.</p></div></div><div class="panel"><div id="activityList" class="empty-state">No activity recorded yet.</div></div></section>
 
-            <section class="subpage" id="clients">
-                <div class="page-heading"><div><h1>Clients</h1><p>Manage your client information.</p></div></div>
-                <div class="empty-state"><strong>Client Management</strong>Your client records will appear here.</div>
-            </section>
+            <section class="subpage" id="clients"><div class="page-heading"><div><h1>Clients</h1><p>Keep a simple client directory.</p></div><button class="primary-btn" onclick="addClient()">＋ ADD CLIENT</button></div><div class="panel"><div class="br-form"><div><label>Client name</label><input id="clientName" type="text" placeholder="Full name or business"></div><div><label>Email</label><input id="clientEmail" type="email" placeholder="Email address"></div><div><label>Phone</label><input id="clientPhone" type="tel" placeholder="Phone number"></div><div><label>Notes</label><textarea id="clientNotes" placeholder="Optional notes"></textarea></div><button class="primary-btn" onclick="addClient()">SAVE CLIENT</button></div></div><div class="panel" style="margin-top:16px"><h2>Client directory</h2><div id="clientList" class="empty-state">No clients added.</div></div></section>
 
-            <section class="subpage" id="charts">
-                <div class="page-heading"><div><h1>Charts</h1><p>Visual overview of workspace information.</p></div></div>
-                <div class="empty-state"><strong>Charts & Reports</strong>Charts will appear when real workspace data is connected.</div>
-            </section>
+            <section class="subpage" id="charts"><div class="page-heading"><div><h1>Charts</h1><p>Quick visual summary of locally saved records.</p></div></div><div class="stats"><div class="stat-card"><span>Clients</span><strong id="chartClients">0</strong></div><div class="stat-card"><span>Upcoming events</span><strong id="chartEvents">0</strong></div><div class="stat-card"><span>Past events</span><strong id="chartPastEvents">0</strong></div><div class="stat-card"><span>Activity entries</span><strong id="chartActivity">0</strong></div></div><div class="panel"><h2>Records overview</h2><div id="chartBars"></div></div></section>
 
-            <section class="subpage" id="calendar">
-                <div class="page-heading"><div><h1>Calendar</h1><p>Plan and manage your schedule.</p></div></div>
-                <div class="empty-state"><strong>Calendar</strong>Your events and reminders will appear here.</div>
-            </section>
+            <section class="subpage" id="calendar"><div class="page-heading"><div><h1>Calendar</h1><p>Create and track appointments and reminders.</p></div></div><div class="panel"><div class="br-form"><div><label>Event title</label><input id="eventTitle" type="text" placeholder="Meeting, deadline or reminder"></div><div><label>Date</label><input id="eventDate" type="date"></div><div><label>Time</label><input id="eventTime" type="time"></div><div><label>Details</label><textarea id="eventNotes" placeholder="Optional details"></textarea></div><button class="primary-btn" onclick="addEvent()">ADD TO CALENDAR</button></div></div><div class="panel" style="margin-top:16px"><h2>Scheduled events</h2><div id="eventList" class="empty-state">No events scheduled.</div></div></section>
 
-            <section class="subpage" id="analytics">
-                <div class="page-heading"><div><h1>Analytics</h1><p>Workspace performance overview.</p></div></div>
-                <div class="empty-state"><strong>Analytics</strong>Analytics will appear when data is connected.</div>
-            </section>
+            <section class="subpage" id="analytics"><div class="page-heading"><div><h1>Analytics</h1><p>Live totals calculated from this browser's workspace records.</p></div></div><div class="stats"><div class="stat-card"><span>Total clients</span><strong id="analyticsClients">0</strong></div><div class="stat-card"><span>All events</span><strong id="analyticsEvents">0</strong></div><div class="stat-card"><span>Upcoming</span><strong id="analyticsUpcoming">0</strong></div><div class="stat-card"><span>Completed dates</span><strong id="analyticsPast">0</strong></div></div><div class="panel"><h2>Data source</h2><p style="color:var(--muted);font-size:12px;line-height:1.8">These figures use records stored in this browser only. They are not shared between devices or users until a database is connected.</p></div></section>
 
-            <section class="subpage" id="reports">
-                <div class="page-heading"><div><h1>Reports</h1><p>Workspace reports and summaries.</p></div></div>
-                <div class="empty-state"><strong>Reports Centre</strong>Your reports will appear here.</div>
-            </section>
+            <section class="subpage" id="reports"><div class="page-heading"><div><h1>Reports</h1><p>Export your workspace records.</p></div></div><div class="panel"><h2>Download reports</h2><p style="color:var(--muted);font-size:12px;margin-bottom:18px">Export clients, calendar events and activity as CSV files that open in Excel.</p><div class="dialog-actions" style="flex-wrap:wrap"><button class="primary-btn" onclick="exportReport('clients')">EXPORT CLIENTS</button><button class="primary-btn" onclick="exportReport('events')">EXPORT CALENDAR</button><button class="primary-btn" onclick="exportReport('activity')">EXPORT ACTIVITY</button></div></div></section>
 
-            <section class="subpage" id="settings">
-                <div class="page-heading"><div><h1>Settings</h1><p>Manage your workspace preferences.</p></div></div>
-                <div class="empty-state"><strong>Workspace Settings</strong>Settings and integrations will appear here.</div>
-            </section>
+            <section class="subpage" id="settings"><div class="page-heading"><div><h1>Settings</h1><p>Workspace storage and preferences.</p></div></div><div class="panel"><h2>Local workspace data</h2><p style="color:var(--muted);font-size:12px;line-height:1.8;margin-bottom:16px">Records are currently saved only in this browser on this device. Clearing browser data may remove them. Supabase is not connected.</p><button class="secondary-btn" onclick="clearWorkspaceData()">CLEAR LOCAL WORKSPACE DATA</button></div></section>
 
             <section class="subpage" id="help">
                 <div class="page-heading"><div><h1>Help & Support</h1><p>Help with your digital workspace.</p></div></div>
@@ -1425,6 +1407,7 @@ async function uploadAvatar(file, userId) {
 }
 function showApplication() {
     if (!currentUser) return;
+    renderLocalWorkspace();
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('application').classList.add('authenticated');
     document.getElementById('headerUsername').textContent = currentUser.username;
@@ -1462,7 +1445,27 @@ async function saveProfile() {
     document.getElementById('headerPhoto').src = currentUser.photo;
     closeProfile();
 }
-async function restoreSession() {
+async 
+const LOCAL_KEYS={clients:'midnight_store_clients',events:'midnight_store_events',activity:'midnight_store_activity'};
+function localRead(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}
+function localWrite(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function recordActivity(message){const rows=localRead(LOCAL_KEYS.activity);rows.unshift({message,at:new Date().toISOString()});localWrite(LOCAL_KEYS.activity,rows.slice(0,150));}
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addClient(){const name=document.getElementById('clientName').value.trim();if(!name){alert('Enter a client name.');return;}const clients=localRead(LOCAL_KEYS.clients);clients.push({id:Date.now().toString(),name,email:document.getElementById('clientEmail').value.trim(),phone:document.getElementById('clientPhone').value.trim(),notes:document.getElementById('clientNotes').value.trim(),createdAt:new Date().toISOString()});localWrite(LOCAL_KEYS.clients,clients);recordActivity('Added client: '+name);['clientName','clientEmail','clientPhone','clientNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
+function deleteClient(id){if(!confirm('Delete this client record?'))return;const clients=localRead(LOCAL_KEYS.clients);const item=clients.find(x=>x.id===id);localWrite(LOCAL_KEYS.clients,clients.filter(x=>x.id!==id));recordActivity('Deleted client: '+(item?.name||'Client'));renderLocalWorkspace();}
+function addEvent(){const title=document.getElementById('eventTitle').value.trim(),date=document.getElementById('eventDate').value;if(!title||!date){alert('Enter an event title and date.');return;}const events=localRead(LOCAL_KEYS.events);events.push({id:Date.now().toString(),title,date,time:document.getElementById('eventTime').value,notes:document.getElementById('eventNotes').value.trim()});events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));localWrite(LOCAL_KEYS.events,events);recordActivity('Scheduled event: '+title);['eventTitle','eventDate','eventTime','eventNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
+function deleteEvent(id){if(!confirm('Delete this calendar event?'))return;const events=localRead(LOCAL_KEYS.events),item=events.find(x=>x.id===id);localWrite(LOCAL_KEYS.events,events.filter(x=>x.id!==id));recordActivity('Deleted event: '+(item?.title||'Event'));renderLocalWorkspace();}
+function renderLocalWorkspace(){const clients=localRead(LOCAL_KEYS.clients),events=localRead(LOCAL_KEYS.events),activity=localRead(LOCAL_KEYS.activity),today=new Date().toISOString().slice(0,10),upcoming=events.filter(x=>x.date>=today),past=events.filter(x=>x.date<today);
+const cl=document.getElementById('clientList');if(cl)cl.innerHTML=clients.length?clients.map(x=>'<div class="data-row"><div><strong>'+safeText(x.name)+'</strong><small>'+safeText([x.email,x.phone].filter(Boolean).join(' · ')||'No contact details')+'</small>'+(x.notes?'<small>'+safeText(x.notes)+'</small>':'')+'</div><button onclick="deleteClient(\''+x.id+'\')">DELETE</button></div>').join(''):'<div class="empty-state">No clients added yet.</div>';
+const ev=document.getElementById('eventList');if(ev)ev.innerHTML=events.length?events.map(x=>'<div class="data-row"><div><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.date)+(x.time?' · '+safeText(x.time):'')+'</small>'+(x.notes?'<small>'+safeText(x.notes)+'</small>':'')+'</div><button onclick="deleteEvent(\''+x.id+'\')">DELETE</button></div>').join(''):'<div class="empty-state">No events scheduled.</div>';
+const al=document.getElementById('activityList');if(al)al.innerHTML=activity.length?activity.map(x=>'<div class="data-row"><div>'+safeText(x.message)+'<small>'+safeText(new Date(x.at).toLocaleString())+'</small></div></div>').join(''):'<div class="empty-state">No activity recorded yet.</div>';
+[['chartClients',clients.length],['chartEvents',upcoming.length],['chartPastEvents',past.length],['chartActivity',activity.length],['analyticsClients',clients.length],['analyticsEvents',events.length],['analyticsUpcoming',upcoming.length],['analyticsPast',past.length]].forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.textContent=v;});
+const bars=document.getElementById('chartBars');if(bars){const vals=[['Clients',clients.length],['Upcoming events',upcoming.length],['Past events',past.length],['Activity',activity.length]],max=Math.max(1,...vals.map(x=>x[1]));bars.innerHTML=vals.map(([label,value])=>'<div class="bar-line"><span>'+label+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(value/max*100)+'%"></div></div><strong>'+value+'</strong></div>').join('');}
+}
+function exportReport(kind){const rows=localRead(LOCAL_KEYS[kind]);if(!rows.length){alert('There are no '+kind+' records to export.');return;}const keys=Object.keys(rows[0]),quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=[keys.map(quote).join(','),...rows.map(row=>keys.map(k=>quote(row[k])).join(','))].join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='midnight-store-'+kind+'.csv';a.click();URL.revokeObjectURL(url);}
+function clearWorkspaceData(){if(!confirm('This permanently clears locally saved clients, events and activity from this browser. Continue?'))return;Object.values(LOCAL_KEYS).forEach(k=>localStorage.removeItem(k));renderLocalWorkspace();alert('Local workspace data cleared.');}
+
+function restoreSession() {
     if (!(await requireSupabase(false))) {
         document.getElementById('application').classList.remove('authenticated');
         document.getElementById('loginScreen').style.display = 'flex';
