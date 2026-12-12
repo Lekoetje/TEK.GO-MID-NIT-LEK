@@ -1127,7 +1127,9 @@ footer {
                 <div id="systemManager" style="display:none">
                     <div class="br-card" style="margin-bottom:18px">
                         <h2>TEK.Go system preview</h2>
-                        <p style="margin-bottom:14px">Add the live TEK.Go law-firm system here as a private preview. The preview opens the current deployed system; it does not copy or modify its production database.</p>
+                        <p style="margin-bottom:10px">Law-firm case-file management system.</p>
+                        <p style="font-size:20px;font-weight:750;margin:0 0 6px;color:var(--text)">M70,000 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ 6 months</span></p>
+                        <p style="margin-bottom:14px">Six-month system licence. Preview the live system below.</p>
                         <button id="tekGoPreviewButton" class="primary-btn" onclick="uploadTekGoPreview()">ADD TEK.GO PREVIEW</button>
                         <p id="systemPreviewStatus" class="br-muted" aria-live="polite"></p>
                     </div>
@@ -1629,7 +1631,7 @@ async function uploadTekGoPreview() {
     status.textContent = 'Saving the TEK.Go preview to Systems…';
     try {
         const target = 'https://tek-go.lekoetjeteboho.workers.dev/';
-        const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEK.Go — System Preview</title><style>html,body{margin:0;width:100%;height:100%;font:14px system-ui;background:#f4f7fc;color:#172640}header{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#10264a;color:#fff}a{color:#fff}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header><strong>TEK.Go · Live system preview</strong><a href="' + target + '" target="_blank" rel="noopener">Open separately ↗</a></header><iframe src="' + target + '" title="TEK.Go live preview" allow="clipboard-read; clipboard-write"></iframe></body></html>';
+        const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEK.Go — System Preview</title><style>html,body{margin:0;width:100%;height:100%;font:14px system-ui;background:#f4f7fc;color:#172640}header{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#10264a;color:#fff;flex-wrap:wrap}header small{display:block;color:#d7e5ff;margin-top:3px}a{color:#fff}iframe{display:block;width:100%;height:calc(100% - 74px);min-height:300px;border:0;background:#fff}</style></head><body><header><div><strong>TEK.Go · Live system preview</strong><small>Licence: M70,000 / 6 months</small></div><a href="' + target + '" target="_blank" rel="noopener">Open separately ↗</a></header><iframe src="' + target + '" title="TEK.Go live preview" allow="clipboard-read; clipboard-write"></iframe></body></html>';
         const path = currentUser.id + '/systems/TEK.Go-preview.html';
         const { error } = await supabase.storage.from('midnight-private').upload(path, new Blob([html], {type:'text/html'}), {
             upsert: true, contentType: 'text/html', cacheControl: '3600'
