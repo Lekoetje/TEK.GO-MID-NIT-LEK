@@ -1246,6 +1246,47 @@ footer {
     </div>
 </div>
 
+<script>
+/* Early click router: keeps workspace navigation responsive even if inline
+   handlers are restricted by the hosting/browser environment. */
+(function () {
+    document.addEventListener('click', function (event) {
+        const control = event.target.closest('button, .profile');
+        if (!control) return;
+        const action = control.getAttribute('onclick') || '';
+        if (!action) return;
+        const nav = action.match(/^\s*navigate\(['"]([^'"]+)['"]/);
+        const folder = action.match(/^\s*openFolder\(['"]([^'"]+)['"]/);
+        const call = action.match(/^\s*([A-Za-z_$][\w$]*)\(/);
+        if (!nav && !folder && !call) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        try {
+            if (nav) {
+                if (typeof window.navigate === 'function') window.navigate(nav[1], control);
+                else {
+                    document.querySelectorAll('.subpage').forEach(function (page) { page.classList.remove('active'); });
+                    const target = document.getElementById(nav[1]);
+                    if (target) target.classList.add('active');
+                    document.querySelectorAll('.nav-link').forEach(function (link) { link.classList.remove('active'); });
+                    control.classList.add('active');
+                }
+                return;
+            }
+            if (folder && typeof window.openFolder === 'function') {
+                window.openFolder(folder[1]);
+                return;
+            }
+            if (call && typeof window[call[1]] === 'function') {
+                window[call[1]]();
+            }
+        } catch (error) {
+            console.error('Workspace click failed:', error);
+            alert('This workspace action failed. Please refresh the page and try again.');
+        }
+    }, true);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /*
