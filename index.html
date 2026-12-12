@@ -1464,7 +1464,7 @@ const bars=document.getElementById('chartBars');if(bars){const vals=[['Clients',
 function exportReport(kind){const rows=localRead(LOCAL_KEYS[kind]);if(!rows.length){alert('There are no '+kind+' records to export.');return;}const keys=Object.keys(rows[0]),quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=[keys.map(quote).join(','),...rows.map(row=>keys.map(k=>quote(row[k])).join(','))].join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='midnight-store-'+kind+'.csv';a.click();URL.revokeObjectURL(url);}
 function clearWorkspaceData(){if(!confirm('This permanently clears locally saved clients, events and activity from this browser. Continue?'))return;Object.values(LOCAL_KEYS).forEach(k=>localStorage.removeItem(k));renderLocalWorkspace();alert('Local workspace data cleared.');}
 
-function restoreSession() {
+async function restoreSession() {
     if (!(await requireSupabase(false))) {
         document.getElementById('application').classList.remove('authenticated');
         document.getElementById('loginScreen').style.display = 'flex';
