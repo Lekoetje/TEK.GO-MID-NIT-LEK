@@ -45,8 +45,11 @@ button {
 }
 
 .app {
-    display: flex;
+    display: none;
     min-height: 100vh;
+}
+.app.authenticated {
+    display: flex;
 }
 
 /* SIDEBAR */
@@ -530,7 +533,7 @@ button {
 
 .login-screen {
     min-height: 100vh;
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -1339,8 +1342,12 @@ async function registerUser() {
     });
     if (error) { alert(error.message); return; }
     if (data.session && data.user) {
-        if (photoInput.files?.[0]) await uploadAvatar(photoInput.files[0], data.user.id);
         await loadCurrentProfile();
+        if (!currentUser) return;
+        if (photoInput.files?.[0]) {
+            await uploadAvatar(photoInput.files[0], data.user.id);
+            await loadCurrentProfile();
+        }
         alert('Account created successfully.');
         showApplication();
     } else {
@@ -1359,10 +1366,36 @@ async function login() {
     showApplication();
 }
 async function loadCurrentProfile() {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { currentUser = null; return; }
-    const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-    if (error) { alert('Signed in, but profile could not be loaded: ' + error.message); return; }
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) { currentUser = null; return; }
+
+    let { data: profile, error } = await supabase
+        .from('profiles').select('*').eq('id', user.id).maybeSingle();
+
+    if (error) {
+        currentUser = null;
+        alert('Your profile could not be checked: ' + error.message);
+        return;
+    }
+
+    if (!profile) {
+        const email = user.email || '';
+        const metadata = user.user_metadata || {};
+        const newProfile = {
+            id: user.id,
+            user_id: String(metadata.user_id || user.id.slice(0, 8)),
+            username: String(metadata.username || ('User ' + user.id.slice(0, 6))),
+            email
+        };
+        const created = await supabase.from('profiles').insert(newProfile).select('*').single();
+        if (created.error) {
+            currentUser = null;
+            alert('Your account exists, but its workspace profile could not be created: ' + created.error.message);
+            return;
+        }
+        profile = created.data;
+    }
+
     let photo = defaultAvatar;
     if (profile.avatar_path) {
         const { data } = await supabase.storage.from('midnight-private').createSignedUrl(profile.avatar_path, 3600);
@@ -1381,7 +1414,7 @@ async function uploadAvatar(file, userId) {
 function showApplication() {
     if (!currentUser) return;
     document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('application').style.display = 'flex';
+    document.getElementById('application').classList.add('authenticated');
     document.getElementById('headerUsername').textContent = currentUser.username;
     document.getElementById('headerUserId').textContent = 'User ID: ' + currentUser.userId;
     document.getElementById('headerPhoto').src = currentUser.photo || defaultAvatar;
@@ -1390,7 +1423,7 @@ function showApplication() {
 async function logout() {
     await supabase.auth.signOut();
     currentUser = null;
-    document.getElementById('application').style.display = 'none';
+    document.getElementById('application').classList.remove('authenticated');
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('loginPassword').value = '';
 }
@@ -1416,12 +1449,12 @@ async function saveProfile() {
     closeProfile();
 }
 async function restoreSession() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (!error && session) {
         await loadCurrentProfile();
         if (currentUser) { showApplication(); return; }
     }
-    document.getElementById('application').style.display = 'none';
+    document.getElementById('application').classList.remove('authenticated');
     document.getElementById('loginScreen').style.display = 'flex';
 }
 
