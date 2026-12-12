@@ -1,1 +1,2 @@
-project_id = "nnsfbszhaurjpwskwtey"
+# Midnight Store Supabase CLI configuration.
+# Link this repository to the newly created project before deploying migrations.
