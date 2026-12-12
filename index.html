@@ -1746,7 +1746,7 @@ function openFolder(name) {
     document.getElementById('folderDescription').textContent = 'Files and projects in ' + name + '.';
     document.getElementById('folderEmptyTitle').textContent = name + ' is ready.';
     const isWebsiteFolder = name.toLowerCase() === 'website pages';
-    const isSystemsFolder = name.toLowerCase() === 'systems';
+    const isSystemsFolder = name.toLowerCase() === 'systems' && !!currentUser?.isOwner;
     const isPdfFolder = name.toLowerCase() === 'pdfs';
     const isDocumentsFolder = name.toLowerCase() === 'documents';
     document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
