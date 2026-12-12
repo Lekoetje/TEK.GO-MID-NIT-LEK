@@ -814,6 +814,7 @@ footer {
 </head>
 
 <body>
+<script src="./vendor/supabase.min.js"></script>
 
 <!-- LOGIN / REGISTRATION -->
 <section class="login-screen" id="loginScreen">
@@ -1263,64 +1264,27 @@ let supabase = null;
 let supabaseStartupError = '';
 let supabaseInitPromise = null;
 
-// Load the official Supabase client with UMD and ESM-compatible fallbacks.
+// The Supabase SDK is bundled locally by GitHub Actions; no external CDN is required.
 async function requireSupabase() {
     if (supabase) return true;
-    if (supabaseInitPromise) return supabaseInitPromise;
-    supabaseInitPromise = (async () => {
-        const failures = [];
-        try {
-            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                const scriptSources = [
-                    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-                    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
-                ];
-                for (const src of scriptSources) {
-                    try {
-                        await new Promise((resolve, reject) => {
-                            const script = document.createElement('script');
-                            script.src = src;
-                            script.async = true;
-                            script.onload = resolve;
-                            script.onerror = () => reject(new Error('Blocked or unavailable: ' + src));
-                            document.head.appendChild(script);
-                        });
-                        if (window.supabase && typeof window.supabase.createClient === 'function') break;
-                        failures.push('Loaded but no browser client export: ' + src);
-                    } catch (e) {
-                        failures.push(e.message || String(e));
-                    }
-                }
-            }
-            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                try {
-                    const module = await import('https://esm.sh/@supabase/supabase-js@2');
-                    if (typeof module.createClient === 'function') {
-                        window.supabase = { createClient: module.createClient };
-                    } else {
-                        failures.push('ES module did not expose createClient.');
-                    }
-                } catch (e) {
-                    failures.push('ES module fallback: ' + (e.message || String(e)));
-                }
-            }
-            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                throw new Error('Supabase client could not be downloaded. Details: ' + failures.join(' | '));
-            }
-            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-                auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-            });
-            supabaseStartupError = '';
-            return true;
-        } catch (error) {
-            supabaseStartupError = error.message || 'Supabase could not start.';
-            console.error('Supabase startup failed:', error);
-            alert(supabaseStartupError);
-            supabaseInitPromise = null;
-            return false;
-        }
-    })();
-    return supabaseInitPromise;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        supabaseStartupError = 'The local Supabase client is missing. Wait for the GitHub build to finish, then reload this page.';
+        console.error(supabaseStartupError);
+        alert(supabaseStartupError);
+        return false;
+    }
+    try {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        supabaseStartupError = '';
+        return true;
+    } catch (error) {
+        supabaseStartupError = error.message || 'Supabase could not start.';
+        console.error('Supabase startup failed:', error);
+        alert(supabaseStartupError);
+        return false;
+    }
 }
 
 const defaultAvatar =
