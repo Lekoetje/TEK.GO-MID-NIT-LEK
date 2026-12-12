@@ -1249,7 +1249,7 @@ footer {
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 /*
   MIDNIGHT STORE WORKSPACE
@@ -1261,21 +1261,54 @@ const SUPABASE_URL = 'https://nnsfbszhaurjpwskwtey.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_8E2TmvfBrJQLD0TqmZdzuw_NpJW-NEh';
 let supabase = null;
 let supabaseStartupError = '';
-try {
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-        throw new Error('The Supabase client library did not load. Check your internet connection and refresh.');
-    }
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-} catch (error) {
-    supabaseStartupError = error.message || 'Supabase could not start.';
-    console.error('Supabase startup failed:', error);
-}
-function requireSupabase() {
+let supabaseInitPromise = null;
+
+// Load Supabase on demand and use a second CDN if the first one is unavailable.
+async function requireSupabase() {
     if (supabase) return true;
-    alert(supabaseStartupError || 'The secure connection is unavailable. Refresh the page and try again.');
-    return false;
+    if (supabaseInitPromise) return supabaseInitPromise;
+    supabaseInitPromise = (async () => {
+        try {
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                const cdns = [
+                    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+                    'https://unpkg.com/@supabase/supabase-js@2'
+                ];
+                let loaded = false;
+                for (const src of cdns) {
+                    try {
+                        await new Promise((resolve, reject) => {
+                            const script = document.createElement('script');
+                            script.src = src;
+                            script.async = true;
+                            script.onload = resolve;
+                            script.onerror = () => reject(new Error('Could not load ' + src));
+                            document.head.appendChild(script);
+                        });
+                        if (window.supabase && typeof window.supabase.createClient === 'function') {
+                            loaded = true;
+                            break;
+                        }
+                    } catch (loadError) {
+                        console.warn('Supabase CDN unavailable:', src, loadError);
+                    }
+                }
+                if (!loaded) throw new Error('The Supabase library could not load from either CDN. Check your internet connection and try again.');
+            }
+            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+                auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+            });
+            supabaseStartupError = '';
+            return true;
+        } catch (error) {
+            supabaseStartupError = error.message || 'Supabase could not start.';
+            console.error('Supabase startup failed:', error);
+            alert(supabaseStartupError);
+            supabaseInitPromise = null;
+            return false;
+        }
+    })();
+    return supabaseInitPromise;
 }
 
 const defaultAvatar =
@@ -1300,7 +1333,7 @@ function previewPhoto(input, targetId) {
     reader.readAsDataURL(file);
 }
 async function registerUser() {
-    if (!requireSupabase()) return;
+    if (!(await requireSupabase())) return;
     const button = document.querySelector('#registrationForm .primary-btn');
     const email = document.getElementById('newEmail').value.trim().toLowerCase();
     const userId = document.getElementById('newUserId').value.trim();
@@ -1446,7 +1479,7 @@ async function saveProfile() {
     closeProfile();
 }
 async function restoreSession() {
-    if (!supabase) {
+    if (!(await requireSupabase())) {
         document.getElementById('application').classList.remove('authenticated');
         document.getElementById('loginScreen').style.display = 'flex';
         console.error('Workspace unavailable:', supabaseStartupError);
