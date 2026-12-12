@@ -1263,37 +1263,49 @@ let supabase = null;
 let supabaseStartupError = '';
 let supabaseInitPromise = null;
 
-// Load Supabase on demand and use a second CDN if the first one is unavailable.
+// Load the official Supabase client with UMD and ESM-compatible fallbacks.
 async function requireSupabase() {
     if (supabase) return true;
     if (supabaseInitPromise) return supabaseInitPromise;
     supabaseInitPromise = (async () => {
+        const failures = [];
         try {
             if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-                const cdns = [
-                    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-                    'https://unpkg.com/@supabase/supabase-js@2'
+                const scriptSources = [
+                    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+                    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
                 ];
-                let loaded = false;
-                for (const src of cdns) {
+                for (const src of scriptSources) {
                     try {
                         await new Promise((resolve, reject) => {
                             const script = document.createElement('script');
                             script.src = src;
                             script.async = true;
                             script.onload = resolve;
-                            script.onerror = () => reject(new Error('Could not load ' + src));
+                            script.onerror = () => reject(new Error('Blocked or unavailable: ' + src));
                             document.head.appendChild(script);
                         });
-                        if (window.supabase && typeof window.supabase.createClient === 'function') {
-                            loaded = true;
-                            break;
-                        }
-                    } catch (loadError) {
-                        console.warn('Supabase CDN unavailable:', src, loadError);
+                        if (window.supabase && typeof window.supabase.createClient === 'function') break;
+                        failures.push('Loaded but no browser client export: ' + src);
+                    } catch (e) {
+                        failures.push(e.message || String(e));
                     }
                 }
-                if (!loaded) throw new Error('The Supabase library could not load from either CDN. Check your internet connection and try again.');
+            }
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                try {
+                    const module = await import('https://esm.sh/@supabase/supabase-js@2');
+                    if (typeof module.createClient === 'function') {
+                        window.supabase = { createClient: module.createClient };
+                    } else {
+                        failures.push('ES module did not expose createClient.');
+                    }
+                } catch (e) {
+                    failures.push('ES module fallback: ' + (e.message || String(e)));
+                }
+            }
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                throw new Error('Supabase client could not be downloaded. Details: ' + failures.join(' | '));
             }
             supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
                 auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
