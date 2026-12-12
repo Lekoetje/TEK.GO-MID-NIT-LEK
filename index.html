@@ -1348,7 +1348,6 @@ const SUPABASE_KEY = window.MIDNIGHT_SUPABASE_CONFIG?.publishableKey || '';
 let supabase = null;
 let supabaseStartupError = '';
 let supabaseInitPromise = null;
-let currentUser = null;
 
 // The Supabase SDK is bundled locally by GitHub Actions; no external CDN is required.
 async function requireSupabase(notify = true) {
