@@ -1172,8 +1172,12 @@ footer {
                         <h2 id="docServiceTitle">Proposal Writing</h2>
                         <p id="docServiceText">Professional proposals structured around your objectives, activities, budget and expected outcomes.</p>
                         <div class="br-note" id="docServiceIncludes">Includes clear objectives, background, activities, implementation plan and a suitable presentation.</div>
-                        <button class="br-send" id="docServiceSend" type="button" style="margin-top:18px" onclick="sendDocumentRequest()">SEND REQUEST ON WHATSAPP</button>
-                        <p class="br-muted">WhatsApp will open with your selected service already written in the message. You can add your details and send it there.</p>
+                        <div style="margin-top:18px">
+                            <label for="docAboutYourself" style="display:block;color:#b9c7d9;font-size:12px;font-weight:700;margin-bottom:8px">About Yourself</label>
+                            <textarea id="docAboutYourself" maxlength="3000" required placeholder="Tell us about yourself, your background, experience, goals and any details relevant to this document..." style="width:100%;min-height:130px;resize:vertical;background:#0b1728;border:1px solid #2b405d;color:#fff;padding:13px;font:inherit;line-height:1.6"></textarea>
+                        </div>
+                        <button class="br-send" id="docServiceSend" type="button" style="margin-top:14px" onclick="sendDocumentRequest()">SEND</button>
+                        <p class="br-muted">Your message and selected service will be placed into WhatsApp for you to review and send.</p>
                     </article>
                 </div>
                 <div class="empty-state" id="folderEmptyState">
@@ -1687,8 +1691,21 @@ function selectDocumentService(key, button) {
 
 function sendDocumentRequest() {
     const service = documentServices[selectedDocumentService];
+    const about = document.getElementById('docAboutYourself').value.trim();
     if (!service) return;
-    const message = 'Hello, I would like to request your ' + service.title + ' service. Please let me know what information and documents you need from me.';
+    if (!about) {
+        alert('Please complete the About Yourself message before sending.');
+        document.getElementById('docAboutYourself').focus();
+        return;
+    }
+    const message = [
+        'Hello, I would like to request your ' + service.title + ' service.',
+        '',
+        'About Yourself:',
+        about,
+        '',
+        'Please let me know if you need any additional information or documents.'
+    ].join('\\n');
     window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
 }
 
