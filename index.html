@@ -818,6 +818,7 @@ footer {
 
 <body>
 <script src="./vendor/supabase.min.js"></script>
+<script src="./supabase-config.js"></script>
 
 <!-- LOGIN / REGISTRATION -->
 <section class="login-screen" id="loginScreen">
@@ -1242,8 +1243,8 @@ footer {
 
 // Add the new Supabase project URL and publishable key after creating the project.
 // Never put a service_role or secret key in this file.
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = window.MIDNIGHT_SUPABASE_CONFIG?.url || '';
+const SUPABASE_KEY = window.MIDNIGHT_SUPABASE_CONFIG?.publishableKey || '';
 let supabase = null;
 let supabaseStartupError = '';
 let supabaseInitPromise = null;
