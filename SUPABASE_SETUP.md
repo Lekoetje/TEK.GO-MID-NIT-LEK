@@ -40,7 +40,11 @@ Do not paste either secret into chat, source code, issues, or commit messages.
 
 The workflow installs the Supabase CLI, validates the migration folder, applies the committed SQL migrations, and prints the migration status. Selecting **CANCEL** does not deploy anything.
 
-## 5. Verify
+## 5. Enable the Data API for the app
+
+For newly created Supabase projects, the `public` schema may not be exposed to the Data API by default. In the Supabase Dashboard open **Project Settings → API → Data API** and ensure `public` is listed as an exposed schema. Keep Row Level Security enabled; the migration already enables RLS and grants the authenticated role only the required table permissions.
+
+## 6. Verify
 
 - The workflow must finish successfully.
 - In Supabase **Table Editor**, confirm the Midnight Store tables exist.
