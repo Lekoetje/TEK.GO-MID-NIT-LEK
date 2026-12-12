@@ -1,0 +1,54 @@
+name: Connect Midnight Store Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_ref:
+        description: "Supabase project reference (from the project dashboard URL)"
+        required: true
+        type: string
+      confirm:
+        description: "Choose APPLY to deploy the database migrations"
+        required: true
+        type: choice
+        options:
+          - CANCEL
+          - APPLY
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-schema:
+    if: ${{ inputs.confirm == 'APPLY' }}
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate required GitHub secrets
+        shell: bash
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add SUPABASE_ACCESS_TOKEN in GitHub repository Actions secrets."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Add SUPABASE_DB_PASSWORD in GitHub repository Actions secrets."; exit 1; }
+          test -n "${{ inputs.project_ref }}" || { echo "::error::Enter the Supabase project reference."; exit 1; }
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3
+
+      - name: Validate migration files
+        shell: bash
+        run: |
+          test -d supabase/migrations || { echo "::error::No Supabase migrations folder found."; exit 1; }
+          compgen -G "supabase/migrations/*.sql" >/dev/null || { echo "::error::No SQL migration files found."; exit 1; }
+
+      - name: Deploy database schema
+        run: supabase db push --yes --remote="${{ inputs.project_ref }}"
+
+      - name: Confirm deployed schema
+        run: supabase migration list --remote="${{ inputs.project_ref }}"
