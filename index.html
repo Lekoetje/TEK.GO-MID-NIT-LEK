@@ -1373,7 +1373,7 @@ async function registerUser() {
     }
 }
 async function login() {
-    if (!requireSupabase()) return;
+    if (!(await requireSupabase())) return;
     const button = document.querySelector('#loginForm .primary-btn');
     const email = document.getElementById('loginUser').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
@@ -1449,7 +1449,7 @@ function showApplication() {
     document.getElementById('currentDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
 async function logout() {
-    if (!requireSupabase()) return;
+    if (!(await requireSupabase())) return;
     const { error } = await supabase.auth.signOut();
     if (error) { alert('Could not sign out: ' + error.message); return; }
     currentUser = null;
