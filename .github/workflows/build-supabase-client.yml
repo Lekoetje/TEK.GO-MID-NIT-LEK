@@ -36,13 +36,13 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('No inline JavaScript found');
           scripts.forEach((match, index) => new vm.Script(match[1], { filename: `index-inline-${index}.js` }));
           if (!html.includes('./vendor/supabase.min.js')) throw new Error('Local Supabase browser bundle is not referenced');
           if (!fs.existsSync('vendor/supabase.min.js')) throw new Error('Local Supabase browser bundle is missing');
           if (html.includes('nnsfbszhaurjpwskwtey')) throw new Error('Stale Supabase project reference remains');
-          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+          const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML element IDs detected');
           console.log('Workspace JavaScript and asset checks passed.');
           NODE
