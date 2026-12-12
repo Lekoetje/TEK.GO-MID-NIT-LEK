@@ -1099,7 +1099,32 @@ footer {
                     </button>
                 </div>
 
-                <div class="empty-state">
+                <div id="websiteManager" style="display:none">
+                    <div class="br-card" style="margin-bottom:18px">
+                        <h2>Upload a website</h2>
+                        <p style="margin-bottom:14px">Choose an HTML file. It will be saved privately to your Supabase storage and appear below as a preview.</p>
+                        <label class="br-upload">
+                            <strong>Select HTML file</strong>
+                            <small>HTML or HTM · Maximum 10 MB</small>
+                            <input id="websiteHtmlFile" type="file" accept=".html,.htm,text/html">
+                        </label>
+                        <div id="websiteSelectedFile" class="br-file-list">No file selected</div>
+                        <button id="websiteUploadButton" class="primary-btn" style="margin-top:14px" onclick="uploadWebsiteHtml()">UPLOAD HTML</button>
+                        <p id="websiteUploadStatus" class="br-muted" aria-live="polite"></p>
+                    </div>
+                    <div class="br-card">
+                        <h2>Uploaded websites</h2>
+                        <div id="websiteFileList"><div class="empty-state">Loading your websites…</div></div>
+                    </div>
+                    <div class="br-card" id="websitePreviewPanel" style="display:none;margin-top:18px">
+                        <div class="section-heading">
+                            <h2 id="websitePreviewTitle">Website preview</h2>
+                            <button class="secondary-btn" onclick="closeWebsitePreview()">CLOSE PREVIEW</button>
+                        </div>
+                        <iframe id="websitePreviewFrame" title="Uploaded website preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" style="display:block;width:100%;height:65vh;min-height:360px;background:white;border:1px solid var(--line)"></iframe>
+                    </div>
+                </div>
+                <div class="empty-state" id="folderEmptyState">
                     <strong id="folderEmptyTitle">Your folder is ready.</strong>
                     Files and projects will appear here when storage is connected.
                 </div>
@@ -1575,13 +1600,149 @@ function openFolder(name) {
         return;
     }
     document.getElementById('folderTitle').textContent = name;
-    document.getElementById('folderDescription').textContent =
-        'Files and projects in ' + name + '.';
-
-    document.getElementById('folderEmptyTitle').textContent =
-        name + ' is ready.';
-
+    document.getElementById('folderDescription').textContent = 'Files and projects in ' + name + '.';
+    document.getElementById('folderEmptyTitle').textContent = name + ' is ready.';
+    const isWebsiteFolder = name.toLowerCase() === 'website pages';
+    document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
+    document.getElementById('folderEmptyState').style.display = isWebsiteFolder ? 'none' : 'block';
     navigate('folderPage');
+    if (isWebsiteFolder) loadWebsiteFiles();
+}
+
+let websitePreviewPath = '';
+
+function websiteFolderPath() {
+    if (!currentUser?.id) throw new Error('Please sign in again before uploading.');
+    return currentUser.id + '/websites';
+}
+function showWebsiteStatus(message, isError=false) {
+    const status = document.getElementById('websiteUploadStatus');
+    if (status) {
+        status.textContent = message;
+        status.style.color = isError ? 'var(--red)' : 'var(--green)';
+    }
+}
+document.addEventListener('change', event => {
+    if (event.target?.id === 'websiteHtmlFile') {
+        const file = event.target.files?.[0];
+        document.getElementById('websiteSelectedFile').textContent = file
+            ? file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)'
+            : 'No file selected';
+        showWebsiteStatus('');
+    }
+});
+async function uploadWebsiteHtml() {
+    const input = document.getElementById('websiteHtmlFile');
+    const button = document.getElementById('websiteUploadButton');
+    const file = input.files?.[0];
+    if (!file) { showWebsiteStatus('Choose an HTML file first.', true); return; }
+    if (!/\\.(html|htm)$/i.test(file.name)) { showWebsiteStatus('Only .html and .htm files are supported.', true); return; }
+    if (file.size > 10 * 1024 * 1024) { showWebsiteStatus('This file is larger than the 10 MB limit.', true); return; }
+    if (!(await requireSupabase())) { showWebsiteStatus('Supabase connection is unavailable.', true); return; }
+    button.disabled = true;
+    button.textContent = 'UPLOADING…';
+    showWebsiteStatus('Uploading to your private storage…');
+    try {
+        const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'website.html';
+        const path = websiteFolderPath() + '/' + Date.now() + '-' + safeName;
+        const { error } = await supabase.storage.from('midnight-private').upload(path, file, {
+            upsert: false,
+            contentType: 'text/html',
+            cacheControl: '3600'
+        });
+        if (error) throw error;
+        recordActivity('Uploaded website: ' + file.name);
+        input.value = '';
+        document.getElementById('websiteSelectedFile').textContent = 'No file selected';
+        showWebsiteStatus('Upload complete. Your website is now listed below.');
+        await loadWebsiteFiles();
+    } catch (error) {
+        console.error('Website upload failed:', error);
+        showWebsiteStatus('Upload failed: ' + (error.message || 'Unknown error'), true);
+    } finally {
+        button.disabled = false;
+        button.textContent = 'UPLOAD HTML';
+    }
+}
+async function loadWebsiteFiles() {
+    const list = document.getElementById('websiteFileList');
+    if (!list || !currentUser?.id) return;
+    list.textContent = 'Loading your websites…';
+    try {
+        const { data, error } = await supabase.storage.from('midnight-private').list(websiteFolderPath(), {
+            limit: 100,
+            sortBy: { column: 'created_at', order: 'desc' }
+        });
+        if (error) throw error;
+        const files = (data || []).filter(item => item.name && /\\.(html|htm)$/i.test(item.name));
+        list.replaceChildren();
+        if (!files.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'No HTML websites uploaded yet.';
+            list.appendChild(empty);
+            return;
+        }
+        files.forEach(item => {
+            const path = websiteFolderPath() + '/' + item.name;
+            const row = document.createElement('div');
+            row.className = 'data-row';
+            const info = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = item.name.replace(/^\\d+-/, '');
+            const meta = document.createElement('small');
+            meta.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : 'Saved in private storage';
+            info.append(name, meta);
+            const actions = document.createElement('div');
+            actions.style.display = 'flex';
+            actions.style.gap = '8px';
+            const preview = document.createElement('button');
+            preview.type = 'button';
+            preview.textContent = 'PREVIEW';
+            preview.addEventListener('click', () => previewWebsite(path, item.name));
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'DELETE';
+            remove.addEventListener('click', () => deleteWebsite(path, item.name));
+            actions.append(preview, remove);
+            row.append(info, actions);
+            list.appendChild(row);
+        });
+    } catch (error) {
+        console.error('Could not list websites:', error);
+        list.textContent = 'Could not load websites: ' + (error.message || 'Storage error');
+    }
+}
+async function previewWebsite(path, filename) {
+    try {
+        const { data, error } = await supabase.storage.from('midnight-private').createSignedUrl(path, 3600);
+        if (error) throw error;
+        if (!data?.signedUrl) throw new Error('A preview link could not be created.');
+        websitePreviewPath = path;
+        document.getElementById('websitePreviewTitle').textContent = filename.replace(/^\\d+-/, '');
+        document.getElementById('websitePreviewFrame').src = data.signedUrl;
+        document.getElementById('websitePreviewPanel').style.display = 'block';
+        document.getElementById('websitePreviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+    } catch (error) {
+        alert('Could not open preview: ' + (error.message || 'Storage error'));
+    }
+}
+function closeWebsitePreview() {
+    document.getElementById('websitePreviewFrame').src = 'about:blank';
+    document.getElementById('websitePreviewPanel').style.display = 'none';
+    websitePreviewPath = '';
+}
+async function deleteWebsite(path, filename) {
+    if (!confirm('Permanently delete ' + filename.replace(/^\\d+-/, '') + '?')) return;
+    try {
+        const { error } = await supabase.storage.from('midnight-private').remove([path]);
+        if (error) throw error;
+        if (websitePreviewPath === path) closeWebsitePreview();
+        recordActivity('Deleted website: ' + filename.replace(/^\\d+-/, ''));
+        await loadWebsiteFiles();
+    } catch (error) {
+        alert('Could not delete file: ' + (error.message || 'Storage error'));
+    }
 }
 
 function searchWorkspace() {
