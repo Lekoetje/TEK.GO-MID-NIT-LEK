@@ -834,6 +834,7 @@ footer {
 <body>
 <script src="./vendor/supabase.min.js"></script>
 <script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 
 <!-- LOGIN / REGISTRATION -->
 <section class="login-screen" id="loginScreen">
@@ -1924,6 +1925,34 @@ document.addEventListener('change', event => {
         document.getElementById('productCoverSelected').textContent=f?f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'No cover selected';
     }
 });
+async function uploadPdfResumable(file,path){
+    if(!window.tus?.Upload) throw new Error('The secure upload component did not load. Refresh and try again.');
+    const {data:{session},error:sessionError}=await supabase.auth.getSession();
+    if(sessionError) throw sessionError;
+    if(!session?.access_token) throw new Error('Your session expired. Sign in again.');
+    const projectId='hbevddcropubgamifvew';
+    return new Promise((resolve,reject)=>{
+        const upload=new window.tus.Upload(file,{
+            endpoint:'https://'+projectId+'.storage.supabase.co/storage/v1/upload/resumable',
+            retryDelays:[0,3000,5000,10000,20000],
+            headers:{apikey:SUPABASE_KEY,authorization:'Bearer '+session.access_token},
+            uploadDataDuringCreation:true,
+            removeFingerprintOnSuccess:true,
+            chunkSize:6*1024*1024,
+            metadata:{bucketName:'midnight-private',objectName:path,contentType:'application/pdf',cacheControl:'3600'},
+            onError:error=>reject(error),
+            onProgress:(sent,total)=>{
+                const pct=Math.round(sent/total*100);
+                productStatus('Uploading PDF… '+pct+'% ('+(sent/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB)');
+            },
+            onSuccess:()=>resolve(path)
+        });
+        upload.findPreviousUploads().then(previous=>{
+            if(previous.length) upload.resumeFromPreviousUpload(previous[0]);
+            upload.start();
+        }).catch(reject);
+    });
+}
 async function uploadStoreProduct(){
     if(!currentUser?.isOwner){productStatus('Only the owner can upload PDFs.',true);return;}
     const title=document.getElementById('productTitle').value.trim();
@@ -1935,23 +1964,27 @@ async function uploadStoreProduct(){
     const button=document.getElementById('productUploadButton');
     if(!title||!description||!preview||!amount||amount<=0||!pdf||!cover){productStatus('Complete every field and choose both files.',true);return;}
     if(pdf.type!=='application/pdf'&&!pdf.name.toLowerCase().endsWith('.pdf')){productStatus('The main file must be a PDF.',true);return;}
+    if(pdf.size===0){productStatus('The selected PDF is empty. Choose another file.',true);return;}
     if(pdf.size>50*1024*1024){productStatus('The PDF exceeds the 50 MB limit.',true);return;}
     if(!/^image\/(jpeg|png|webp)$/.test(cover.type)){productStatus('Cover must be JPG, PNG or WebP.',true);return;}
     if(cover.size>5*1024*1024){productStatus('The cover exceeds the 5 MB limit.',true);return;}
     if(!(await requireSupabase())){productStatus('Storage connection unavailable.',true);return;}
-    button.disabled=true;button.textContent='UPLOADING…';productStatus('Uploading your PDF and cover artwork…');
+    button.disabled=true;button.textContent='UPLOADING PDF…';productStatus('Preparing secure PDF upload…');
     const folder=productStorageRoot()+'/'+crypto.randomUUID();
     const pdfPath=folder+'/document.pdf',coverPath=folder+'/cover-'+cover.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+    let pdfUploaded=false,coverUploaded=false,listingCreated=false;
     try{
-        let up=await supabase.storage.from('midnight-private').upload(pdfPath,pdf,{upsert:false,contentType:'application/pdf'});
+        await uploadPdfResumable(pdf,pdfPath);pdfUploaded=true;
+        productStatus('PDF uploaded. Saving cover artwork…');
+        const up=await supabase.storage.from('midnight-private').upload(coverPath,cover,{upsert:false,contentType:cover.type,cacheControl:'3600'});
         if(up.error)throw up.error;
-        up=await supabase.storage.from('midnight-private').upload(coverPath,cover,{upsert:false,contentType:cover.type});
-        if(up.error)throw up.error;
+        coverUploaded=true;
         const {error}=await supabase.from('store_products').insert({
             seller_id:currentUser.id,title,description,preview_text:preview,amount,currency:'LSL',
             pdf_path:pdfPath,cover_path:coverPath,status:'published'
         });
         if(error)throw error;
+        listingCreated=true;
         recordActivity('Published PDF for sale: '+title);
         ['productTitle','productAmount','productDescription','productPreview','productPdfFile','productCoverFile'].forEach(id=>document.getElementById(id).value='');
         document.getElementById('productPdfSelected').textContent='No PDF selected';
@@ -1959,7 +1992,12 @@ async function uploadStoreProduct(){
         productStatus('Published successfully. Your PDF listing is saved.');
         await loadStoreProducts();
     }catch(error){
-        await supabase.storage.from('midnight-private').remove([pdfPath,coverPath]);
+        if(!listingCreated){
+            const removePaths=[];
+            if(pdfUploaded)removePaths.push(pdfPath);
+            if(coverUploaded)removePaths.push(coverPath);
+            if(removePaths.length)await supabase.storage.from('midnight-private').remove(removePaths);
+        }
         console.error('PDF listing upload failed:',error);
         productStatus('Could not publish: '+(error.message||'Upload error'),true);
     }finally{button.disabled=false;button.textContent='PUBLISH PDF FOR SALE';}
