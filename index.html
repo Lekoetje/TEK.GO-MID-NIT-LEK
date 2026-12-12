@@ -1348,6 +1348,7 @@ const SUPABASE_KEY = window.MIDNIGHT_SUPABASE_CONFIG?.publishableKey || '';
 let supabase = null;
 let supabaseStartupError = '';
 let supabaseInitPromise = null;
+let currentUser = null;
 
 // The Supabase SDK is bundled locally by GitHub Actions; no external CDN is required.
 async function requireSupabase(notify = true) {
@@ -1496,7 +1497,9 @@ async function loadCurrentProfile() {
         const { data } = await supabase.storage.from('midnight-private').createSignedUrl(profile.avatar_path, 3600);
         if (data?.signedUrl) photo = data.signedUrl;
     }
-    currentUser = { id:user.id, userId:profile.user_id, username:profile.username, email:profile.email, photo };
+    const { data: ownerRecord, error: ownerError } = await supabase.from('store_admins').select('user_id').eq('singleton', true).maybeSingle();
+    if (ownerError) { currentUser = null; alert('Account permissions could not be checked: ' + ownerError.message); return; }
+    currentUser = { id:user.id, userId:profile.user_id, username:profile.username, email:profile.email, photo, isOwner:ownerRecord?.user_id === user.id };
 }
 async function uploadAvatar(file, userId) {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
@@ -1508,6 +1511,10 @@ async function uploadAvatar(file, userId) {
 }
 function showApplication() {
     if (!currentUser) return;
+    document.querySelectorAll('[data-owner-only]').forEach(el => { el.style.display = currentUser.isOwner ? '' : 'none'; });
+    document.getElementById('application').classList.toggle('owner-mode', !!currentUser.isOwner);
+    const role = document.getElementById('headerUserId');
+    if (role) role.textContent = 'User ID: ' + currentUser.userId + (currentUser.isOwner ? ' · OWNER' : ' · USER');
     renderLocalWorkspace();
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('application').classList.add('authenticated');
@@ -1551,10 +1558,10 @@ function localRead(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}c
 function localWrite(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function recordActivity(message){const rows=localRead(LOCAL_KEYS.activity);rows.unshift({message,at:new Date().toISOString()});localWrite(LOCAL_KEYS.activity,rows.slice(0,150));}
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function addClient(){const name=document.getElementById('clientName').value.trim();if(!name){alert('Enter a client name.');return;}const clients=localRead(LOCAL_KEYS.clients);clients.push({id:Date.now().toString(),name,email:document.getElementById('clientEmail').value.trim(),phone:document.getElementById('clientPhone').value.trim(),notes:document.getElementById('clientNotes').value.trim(),createdAt:new Date().toISOString()});localWrite(LOCAL_KEYS.clients,clients);recordActivity('Added client: '+name);['clientName','clientEmail','clientPhone','clientNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
-function deleteClient(id){if(!confirm('Delete this client record?'))return;const clients=localRead(LOCAL_KEYS.clients);const item=clients.find(x=>x.id===id);localWrite(LOCAL_KEYS.clients,clients.filter(x=>x.id!==id));recordActivity('Deleted client: '+(item?.name||'Client'));renderLocalWorkspace();}
-function addEvent(){const title=document.getElementById('eventTitle').value.trim(),date=document.getElementById('eventDate').value;if(!title||!date){alert('Enter an event title and date.');return;}const events=localRead(LOCAL_KEYS.events);events.push({id:Date.now().toString(),title,date,time:document.getElementById('eventTime').value,notes:document.getElementById('eventNotes').value.trim()});events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));localWrite(LOCAL_KEYS.events,events);recordActivity('Scheduled event: '+title);['eventTitle','eventDate','eventTime','eventNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
-function deleteEvent(id){if(!confirm('Delete this calendar event?'))return;const events=localRead(LOCAL_KEYS.events),item=events.find(x=>x.id===id);localWrite(LOCAL_KEYS.events,events.filter(x=>x.id!==id));recordActivity('Deleted event: '+(item?.title||'Event'));renderLocalWorkspace();}
+function addClient(){if(!currentUser?.isOwner){alert('Only the owner can make dashboard changes.');return;}const name=document.getElementById('clientName').value.trim();if(!name){alert('Enter a client name.');return;}const clients=localRead(LOCAL_KEYS.clients);clients.push({id:Date.now().toString(),name,email:document.getElementById('clientEmail').value.trim(),phone:document.getElementById('clientPhone').value.trim(),notes:document.getElementById('clientNotes').value.trim(),createdAt:new Date().toISOString()});localWrite(LOCAL_KEYS.clients,clients);recordActivity('Added client: '+name);['clientName','clientEmail','clientPhone','clientNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
+function deleteClient(id){if(!currentUser?.isOwner){alert('Only the owner can make dashboard changes.');return;}if(!confirm('Delete this client record?'))return;const clients=localRead(LOCAL_KEYS.clients);const item=clients.find(x=>x.id===id);localWrite(LOCAL_KEYS.clients,clients.filter(x=>x.id!==id));recordActivity('Deleted client: '+(item?.name||'Client'));renderLocalWorkspace();}
+function addEvent(){if(!currentUser?.isOwner){alert('Only the owner can make dashboard changes.');return;}const title=document.getElementById('eventTitle').value.trim(),date=document.getElementById('eventDate').value;if(!title||!date){alert('Enter an event title and date.');return;}const events=localRead(LOCAL_KEYS.events);events.push({id:Date.now().toString(),title,date,time:document.getElementById('eventTime').value,notes:document.getElementById('eventNotes').value.trim()});events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));localWrite(LOCAL_KEYS.events,events);recordActivity('Scheduled event: '+title);['eventTitle','eventDate','eventTime','eventNotes'].forEach(id=>document.getElementById(id).value='');renderLocalWorkspace();}
+function deleteEvent(id){if(!currentUser?.isOwner){alert('Only the owner can make dashboard changes.');return;}if(!confirm('Delete this calendar event?'))return;const events=localRead(LOCAL_KEYS.events),item=events.find(x=>x.id===id);localWrite(LOCAL_KEYS.events,events.filter(x=>x.id!==id));recordActivity('Deleted event: '+(item?.title||'Event'));renderLocalWorkspace();}
 function renderLocalWorkspace(){const clients=localRead(LOCAL_KEYS.clients),events=localRead(LOCAL_KEYS.events),activity=localRead(LOCAL_KEYS.activity),today=new Date().toISOString().slice(0,10),upcoming=events.filter(x=>x.date>=today),past=events.filter(x=>x.date<today);
 const cl=document.getElementById('clientList');if(cl)cl.innerHTML=clients.length?clients.map(x=>'<div class="data-row"><div><strong>'+safeText(x.name)+'</strong><small>'+safeText([x.email,x.phone].filter(Boolean).join(' · ')||'No contact details')+'</small>'+(x.notes?'<small>'+safeText(x.notes)+'</small>':'')+'</div><button onclick="deleteClient(\''+x.id+'\')">DELETE</button></div>').join(''):'<div class="empty-state">No clients added yet.</div>';
 const ev=document.getElementById('eventList');if(ev)ev.innerHTML=events.length?events.map(x=>'<div class="data-row"><div><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.date)+(x.time?' · '+safeText(x.time):'')+'</small>'+(x.notes?'<small>'+safeText(x.notes)+'</small>':'')+'</div><button onclick="deleteEvent(\''+x.id+'\')">DELETE</button></div>').join(''):'<div class="empty-state">No events scheduled.</div>';
@@ -1563,7 +1570,7 @@ const al=document.getElementById('activityList');if(al)al.innerHTML=activity.len
 const bars=document.getElementById('chartBars');if(bars){const vals=[['Clients',clients.length],['Upcoming events',upcoming.length],['Past events',past.length],['Activity',activity.length]],max=Math.max(1,...vals.map(x=>x[1]));bars.innerHTML=vals.map(([label,value])=>'<div class="bar-line"><span>'+label+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(value/max*100)+'%"></div></div><strong>'+value+'</strong></div>').join('');}
 }
 function exportReport(kind){const rows=localRead(LOCAL_KEYS[kind]);if(!rows.length){alert('There are no '+kind+' records to export.');return;}const keys=Object.keys(rows[0]),quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=[keys.map(quote).join(','),...rows.map(row=>keys.map(k=>quote(row[k])).join(','))].join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='midnight-store-'+kind+'.csv';a.click();URL.revokeObjectURL(url);}
-function clearWorkspaceData(){if(!confirm('This permanently clears locally saved clients, events and activity from this browser. Continue?'))return;Object.values(LOCAL_KEYS).forEach(k=>localStorage.removeItem(k));renderLocalWorkspace();alert('Local workspace data cleared.');}
+function clearWorkspaceData(){if(!currentUser?.isOwner){alert('Only the owner can change dashboard settings.');return;}if(!confirm('This permanently clears locally saved clients, events and activity from this browser. Continue?'))return;Object.values(LOCAL_KEYS).forEach(k=>localStorage.removeItem(k));renderLocalWorkspace();alert('Local workspace data cleared.');}
 
 async function restoreSession() {
     if (!(await requireSupabase(false))) {
@@ -1587,6 +1594,7 @@ async function restoreSession() {
 }
 
 function navigate(page, button) {
+    if (page === 'settings' && !currentUser?.isOwner) { alert('Settings are restricted to the owner.'); return; }
     document.querySelectorAll('.subpage').forEach(section => {
         section.classList.remove('active');
     });
@@ -1753,6 +1761,7 @@ function openFolder(name) {
 }
 
 async function uploadTekGoPreview() {
+    if (!currentUser?.isOwner) { alert('Only the owner can upload system previews.'); return; }
     const button = document.getElementById('tekGoPreviewButton');
     const status = document.getElementById('systemPreviewStatus');
     if (!currentUser?.id) { status.textContent = 'Please sign in again.'; return; }
@@ -1798,6 +1807,7 @@ document.addEventListener('change', event => {
     }
 });
 async function publishWebsiteGallery(){
+    if (!currentUser?.isOwner) { galleryStatus('Only the owner can manage website listings.',true); return; }
     const title=document.getElementById('galleryTitle').value.trim();
     const amount=Number(document.getElementById('galleryAmount').value);
     const description=document.getElementById('galleryDescription').value.trim();
@@ -1873,12 +1883,13 @@ async function loadWebsiteGallery(){
             const desc=document.createElement('p');desc.textContent=item.description;
             const price=document.createElement('div');price.className='website-gallery-price';price.textContent='M '+Number(item.amount).toLocaleString('en-LS',{minimumFractionDigits:2,maximumFractionDigits:2});
             const actions=document.createElement('div');actions.className='website-gallery-actions';
-            const remove=document.createElement('button');remove.type='button';remove.textContent='DELETE LISTING';remove.onclick=()=>deleteWebsiteGallery(item);
-            actions.append(remove);info.append(heading,desc,price,actions);card.append(imageBox,info);list.appendChild(card);
+            if(currentUser.isOwner){const remove=document.createElement('button');remove.type='button';remove.textContent='DELETE LISTING';remove.onclick=()=>deleteWebsiteGallery(item);actions.append(remove);}
+            info.append(heading,desc,price,actions);card.append(imageBox,info);list.appendChild(card);
         }
     }catch(error){console.error('Could not load website gallery:',error);list.textContent='Could not load gallery: '+(error.message||'Database error');}
 }
 async function deleteWebsiteGallery(item){
+    if(!currentUser?.isOwner){alert('Only the owner can delete listings.');return;}
     if(!confirm('Delete the gallery listing “'+item.title+'” and all its pictures?'))return;
     try{
         const {error}=await supabase.from('website_gallery').delete().eq('id',item.id).eq('user_id',currentUser.id);
@@ -1928,6 +1939,7 @@ document.addEventListener('change', event => {
     }
 });
 async function uploadStoreProduct(){
+    if(!currentUser?.isOwner){productStatus('Only the owner can upload PDFs.',true);return;}
     const title=document.getElementById('productTitle').value.trim();
     const amount=Number(document.getElementById('productAmount').value);
     const description=document.getElementById('productDescription').value.trim();
@@ -1985,8 +1997,8 @@ async function loadStoreProducts(){
             details.append(name,meta,desc);info.appendChild(details);
             const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='7px';actions.style.flexWrap='wrap';
             const previewBtn=document.createElement('button');previewBtn.textContent='OPEN PDF';previewBtn.onclick=()=>openProductPdf(item.pdf_path);
-            const deleteBtn=document.createElement('button');deleteBtn.textContent='DELETE';deleteBtn.onclick=()=>deleteStoreProduct(item);
-            actions.append(previewBtn,deleteBtn);row.append(info,actions);list.appendChild(row);
+            if(currentUser.isOwner){const deleteBtn=document.createElement('button');deleteBtn.textContent='DELETE';deleteBtn.onclick=()=>deleteStoreProduct(item);actions.append(deleteBtn);}
+            actions.append(previewBtn);row.append(info,actions);list.appendChild(row);
         }
     }catch(error){list.textContent='Could not load listings: '+(error.message||'Storage error');}
 }
@@ -1996,6 +2008,7 @@ async function openProductPdf(path){
     window.open(data.signedUrl,'_blank','noopener');
 }
 async function deleteStoreProduct(item){
+    if(!currentUser?.isOwner){alert('Only the owner can delete PDF listings.');return;}
     if(!confirm('Delete this PDF listing and its uploaded files?'))return;
     try{
         const {error}=await supabase.from('store_products').delete().eq('id',item.id).eq('seller_id',currentUser.id);
