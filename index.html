@@ -1524,21 +1524,7 @@ function closeSidebar() {
     document.getElementById('sidebar').classList.remove('open');
 }
 
-function restoreSession() {
-    const sessionId = localStorage.getItem('tekgo_session');
-
-    if (sessionId) {
-        currentUser = getUsers().find(user => user.userId === sessionId) || null;
-    }
-
-    if (currentUser) {
-        showApplication();
-    } else {
-        document.getElementById('application').style.display = 'none';
-        document.getElementById('loginScreen').style.display = 'flex';
-    }
-}
-
+// Restore the authenticated Supabase session on page load.
 restoreSession();
 </script>
 
