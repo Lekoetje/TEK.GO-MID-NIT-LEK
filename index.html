@@ -1134,6 +1134,28 @@ footer {
                         <p id="systemPreviewStatus" class="br-muted" aria-live="polite"></p>
                     </div>
                 </div>
+                <div id="pdfStoreManager" style="display:none">
+                    <div class="br-card" style="margin-bottom:18px">
+                        <h2>List a PDF for sale</h2>
+                        <p style="margin-bottom:14px">Upload the full PDF, add its selling price, description, cover artwork and a short sample preview.</p>
+                        <div class="br-form">
+                            <div><label for="productTitle">PDF title</label><input id="productTitle" type="text" maxlength="120" placeholder="Enter product title"></div>
+                            <div><label for="productAmount">Selling price (M)</label><input id="productAmount" type="number" min="1" step="0.01" placeholder="e.g. 150"></div>
+                            <div><label for="productDescription">Description</label><textarea id="productDescription" maxlength="2000" placeholder="Describe what the customer will receive"></textarea></div>
+                            <div><label for="productPreview">Short preview / sample</label><textarea id="productPreview" maxlength="700" placeholder="Write a short extract or sample so buyers can see what is inside"></textarea></div>
+                            <label class="br-upload"><strong>Full PDF file</strong><small>PDF only · Maximum 50 MB</small><input id="productPdfFile" type="file" accept="application/pdf,.pdf"></label>
+                            <div id="productPdfSelected" class="br-file-list">No PDF selected</div>
+                            <label class="br-upload"><strong>Cover artwork</strong><small>JPG, PNG or WebP · Maximum 5 MB</small><input id="productCoverFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+                            <div id="productCoverSelected" class="br-file-list">No cover selected</div>
+                            <button id="productUploadButton" class="primary-btn" type="button" onclick="uploadStoreProduct()">PUBLISH PDF FOR SALE</button>
+                            <p id="productUploadStatus" class="br-muted" aria-live="polite"></p>
+                        </div>
+                    </div>
+                    <div class="br-card">
+                        <h2>Your PDF listings</h2>
+                        <div id="storeProductList"><div class="empty-state">Your published PDFs will appear here.</div></div>
+                    </div>
+                </div>
                 <div class="empty-state" id="folderEmptyState">
                     <strong id="folderEmptyTitle">Your folder is ready.</strong>
                     Files and projects will appear here when storage is connected.
@@ -1614,11 +1636,14 @@ function openFolder(name) {
     document.getElementById('folderEmptyTitle').textContent = name + ' is ready.';
     const isWebsiteFolder = name.toLowerCase() === 'website pages';
     const isSystemsFolder = name.toLowerCase() === 'systems';
+    const isPdfFolder = name.toLowerCase() === 'pdfs';
     document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
     document.getElementById('systemManager').style.display = isSystemsFolder ? 'block' : 'none';
-    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder) ? 'none' : 'block';
+    document.getElementById('pdfStoreManager').style.display = isPdfFolder ? 'block' : 'none';
+    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder || isPdfFolder) ? 'none' : 'block';
     navigate('folderPage');
     if (isWebsiteFolder) loadWebsiteFiles();
+    if (isPdfFolder) loadStoreProducts();
 }
 
 async function uploadTekGoPreview() {
@@ -1784,6 +1809,103 @@ async function deleteWebsite(path, filename) {
     } catch (error) {
         alert('Could not delete file: ' + (error.message || 'Storage error'));
     }
+}
+
+function productStorageRoot() {
+    if (!currentUser?.id) throw new Error('Please sign in again.');
+    return currentUser.id + '/products';
+}
+function productStatus(message, isError=false) {
+    const el=document.getElementById('productUploadStatus');
+    if(el){el.textContent=message;el.style.color=isError?'var(--red)':'var(--green)';}
+}
+document.addEventListener('change', event => {
+    if(event.target?.id==='productPdfFile'){
+        const f=event.target.files?.[0];
+        document.getElementById('productPdfSelected').textContent=f?f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'No PDF selected';
+    }
+    if(event.target?.id==='productCoverFile'){
+        const f=event.target.files?.[0];
+        document.getElementById('productCoverSelected').textContent=f?f.name+' ('+(f.size/1048576).toFixed(2)+' MB)':'No cover selected';
+    }
+});
+async function uploadStoreProduct(){
+    const title=document.getElementById('productTitle').value.trim();
+    const amount=Number(document.getElementById('productAmount').value);
+    const description=document.getElementById('productDescription').value.trim();
+    const preview=document.getElementById('productPreview').value.trim();
+    const pdf=document.getElementById('productPdfFile').files?.[0];
+    const cover=document.getElementById('productCoverFile').files?.[0];
+    const button=document.getElementById('productUploadButton');
+    if(!title||!description||!preview||!amount||amount<=0||!pdf||!cover){productStatus('Complete every field and choose both files.',true);return;}
+    if(pdf.type!=='application/pdf'&&!pdf.name.toLowerCase().endsWith('.pdf')){productStatus('The main file must be a PDF.',true);return;}
+    if(pdf.size>50*1024*1024){productStatus('The PDF exceeds the 50 MB limit.',true);return;}
+    if(!/^image\/(jpeg|png|webp)$/.test(cover.type)){productStatus('Cover must be JPG, PNG or WebP.',true);return;}
+    if(cover.size>5*1024*1024){productStatus('The cover exceeds the 5 MB limit.',true);return;}
+    if(!(await requireSupabase())){productStatus('Storage connection unavailable.',true);return;}
+    button.disabled=true;button.textContent='UPLOADING…';productStatus('Uploading your PDF and cover artwork…');
+    const folder=productStorageRoot()+'/'+crypto.randomUUID();
+    const pdfPath=folder+'/document.pdf',coverPath=folder+'/cover-'+cover.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+    try{
+        let up=await supabase.storage.from('midnight-private').upload(pdfPath,pdf,{upsert:false,contentType:'application/pdf'});
+        if(up.error)throw up.error;
+        up=await supabase.storage.from('midnight-private').upload(coverPath,cover,{upsert:false,contentType:cover.type});
+        if(up.error)throw up.error;
+        const {error}=await supabase.from('store_products').insert({
+            seller_id:currentUser.id,title,description,preview_text:preview,amount,currency:'LSL',
+            pdf_path:pdfPath,cover_path:coverPath,status:'published'
+        });
+        if(error)throw error;
+        recordActivity('Published PDF for sale: '+title);
+        ['productTitle','productAmount','productDescription','productPreview','productPdfFile','productCoverFile'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('productPdfSelected').textContent='No PDF selected';
+        document.getElementById('productCoverSelected').textContent='No cover selected';
+        productStatus('Published successfully. Your PDF listing is saved.');
+        await loadStoreProducts();
+    }catch(error){
+        await supabase.storage.from('midnight-private').remove([pdfPath,coverPath]);
+        console.error('PDF listing upload failed:',error);
+        productStatus('Could not publish: '+(error.message||'Upload error'),true);
+    }finally{button.disabled=false;button.textContent='PUBLISH PDF FOR SALE';}
+}
+async function loadStoreProducts(){
+    const list=document.getElementById('storeProductList');if(!list||!currentUser?.id)return;
+    list.textContent='Loading your listings…';
+    try{
+        const {data,error}=await supabase.from('store_products').select('*').eq('seller_id',currentUser.id).order('created_at',{ascending:false});
+        if(error)throw error;
+        list.replaceChildren();
+        if(!data?.length){list.textContent='No PDFs listed for sale yet.';return;}
+        for(const item of data){
+            const row=document.createElement('div');row.className='data-row';row.style.alignItems='flex-start';
+            const info=document.createElement('div');info.style.display='flex';info.style.gap='12px';info.style.minWidth='0';
+            const {data:cover}=await supabase.storage.from('midnight-private').createSignedUrl(item.cover_path,3600);
+            if(cover?.signedUrl){const img=document.createElement('img');img.src=cover.signedUrl;img.alt='';img.style.cssText='width:62px;height:78px;object-fit:cover;border:1px solid var(--line)';info.appendChild(img);}
+            const details=document.createElement('div');const name=document.createElement('strong');name.textContent=item.title;
+            const meta=document.createElement('small');meta.textContent='M '+Number(item.amount).toFixed(2)+' · '+item.status;
+            const desc=document.createElement('small');desc.textContent=item.description;
+            details.append(name,meta,desc);info.appendChild(details);
+            const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='7px';actions.style.flexWrap='wrap';
+            const previewBtn=document.createElement('button');previewBtn.textContent='OPEN PDF';previewBtn.onclick=()=>openProductPdf(item.pdf_path);
+            const deleteBtn=document.createElement('button');deleteBtn.textContent='DELETE';deleteBtn.onclick=()=>deleteStoreProduct(item);
+            actions.append(previewBtn,deleteBtn);row.append(info,actions);list.appendChild(row);
+        }
+    }catch(error){list.textContent='Could not load listings: '+(error.message||'Storage error');}
+}
+async function openProductPdf(path){
+    const {data,error}=await supabase.storage.from('midnight-private').createSignedUrl(path,3600);
+    if(error||!data?.signedUrl){alert('Could not open PDF preview.');return;}
+    window.open(data.signedUrl,'_blank','noopener');
+}
+async function deleteStoreProduct(item){
+    if(!confirm('Delete this PDF listing and its uploaded files?'))return;
+    try{
+        const {error}=await supabase.from('store_products').delete().eq('id',item.id).eq('seller_id',currentUser.id);
+        if(error)throw error;
+        const removed=await supabase.storage.from('midnight-private').remove([item.pdf_path,item.cover_path]);
+        if(removed.error)throw removed.error;
+        recordActivity('Deleted PDF listing: '+item.title);await loadStoreProducts();
+    }catch(error){alert('Could not delete listing: '+(error.message||'Storage error'));}
 }
 
 function searchWorkspace() {
