@@ -1636,7 +1636,7 @@ async function uploadWebsiteHtml() {
     const button = document.getElementById('websiteUploadButton');
     const file = input.files?.[0];
     if (!file) { showWebsiteStatus('Choose an HTML file first.', true); return; }
-    if (!/\\.(html|htm)$/i.test(file.name)) { showWebsiteStatus('Only .html and .htm files are supported.', true); return; }
+    if (!/\.(html|htm)$/i.test(file.name)) { showWebsiteStatus('Only .html and .htm files are supported.', true); return; }
     if (file.size > 10 * 1024 * 1024) { showWebsiteStatus('This file is larger than the 10 MB limit.', true); return; }
     if (!(await requireSupabase())) { showWebsiteStatus('Supabase connection is unavailable.', true); return; }
     button.disabled = true;
@@ -1674,7 +1674,7 @@ async function loadWebsiteFiles() {
             sortBy: { column: 'created_at', order: 'desc' }
         });
         if (error) throw error;
-        const files = (data || []).filter(item => item.name && /\\.(html|htm)$/i.test(item.name));
+        const files = (data || []).filter(item => item.name && /\.(html|htm)$/i.test(item.name));
         list.replaceChildren();
         if (!files.length) {
             const empty = document.createElement('div');
