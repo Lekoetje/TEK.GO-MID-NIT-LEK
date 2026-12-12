@@ -1249,62 +1249,34 @@ footer {
     </div>
 </div>
 
-<script>
-/* Early click router: keeps workspace navigation responsive even if inline
-   handlers are restricted by the hosting/browser environment. */
-(function () {
-    document.addEventListener('click', function (event) {
-        const control = event.target.closest('button, .profile');
-        if (!control) return;
-        const action = control.getAttribute('onclick') || '';
-        if (!action) return;
-        const nav = action.match(/^\s*navigate\(['"]([^'"]+)['"]/);
-        const folder = action.match(/^\s*openFolder\(['"]([^'"]+)['"]/);
-        const call = action.match(/^\s*([A-Za-z_$][\w$]*)\(/);
-        if (!nav && !folder && !call) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        try {
-            if (nav) {
-                if (typeof window.navigate === 'function') window.navigate(nav[1], control);
-                else {
-                    document.querySelectorAll('.subpage').forEach(function (page) { page.classList.remove('active'); });
-                    const target = document.getElementById(nav[1]);
-                    if (target) target.classList.add('active');
-                    document.querySelectorAll('.nav-link').forEach(function (link) { link.classList.remove('active'); });
-                    control.classList.add('active');
-                }
-                return;
-            }
-            if (folder && typeof window.openFolder === 'function') {
-                window.openFolder(folder[1]);
-                return;
-            }
-            if (call && typeof window[call[1]] === 'function') {
-                window[call[1]]();
-            }
-        } catch (error) {
-            console.error('Workspace click failed:', error);
-            alert('This workspace action failed. Please refresh the page and try again.');
-        }
-    }, true);
-})();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /*
-  SUPABASE-BACKED WORKSPACE
-
-  This standalone HTML stores demo profile data in the browser.
-  It does not provide secure server-side authentication, shared
-  accounts, database storage, or cloud file storage.
-
-  Connect a backend before using it with real users or private files.
+  MIDNIGHT STORE WORKSPACE
+  Supabase provides authentication, database access and private file storage.
+  Only the public publishable key belongs in this browser application.
 */
 
 const SUPABASE_URL = 'https://nnsfbszhaurjpwskwtey.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_8E2TmvfBrJQLD0TqmZdzuw_NpJW-NEh';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let supabase = null;
+let supabaseStartupError = '';
+try {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        throw new Error('The Supabase client library did not load. Check your internet connection and refresh.');
+    }
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+} catch (error) {
+    supabaseStartupError = error.message || 'Supabase could not start.';
+    console.error('Supabase startup failed:', error);
+}
+function requireSupabase() {
+    if (supabase) return true;
+    alert(supabaseStartupError || 'The secure connection is unavailable. Refresh the page and try again.');
+    return false;
+}
 
 const defaultAvatar =
 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect width="100%25" height="100%25" fill="%2320334c"/%3E%3Ctext x="50%25" y="58%25" text-anchor="middle" fill="white" font-size="30"%3ET%3C/text%3E%3C/svg%3E';
@@ -1328,6 +1300,8 @@ function previewPhoto(input, targetId) {
     reader.readAsDataURL(file);
 }
 async function registerUser() {
+    if (!requireSupabase()) return;
+    const button = document.querySelector('#registrationForm .primary-btn');
     const email = document.getElementById('newEmail').value.trim().toLowerCase();
     const userId = document.getElementById('newUserId').value.trim();
     const username = document.getElementById('newUsername').value.trim();
@@ -1336,34 +1310,55 @@ async function registerUser() {
     if (password.length < 8) { alert('Password must contain at least 8 characters.'); return; }
     const photoInput = document.getElementById('registrationPhoto');
     if (photoInput.files?.[0] && photoInput.files[0].size > 5*1024*1024) { alert('Profile picture must be 5 MB or smaller.'); return; }
-    const { data, error } = await supabase.auth.signUp({
-        email, password,
-        options: { data: { user_id: userId, username } }
-    });
-    if (error) { alert(error.message); return; }
-    if (data.session && data.user) {
-        await loadCurrentProfile();
-        if (!currentUser) return;
-        if (photoInput.files?.[0]) {
-            await uploadAvatar(photoInput.files[0], data.user.id);
+    if (button) { button.disabled = true; button.textContent = 'CREATING PROFILE…'; }
+    try {
+        const { data, error } = await supabase.auth.signUp({
+            email, password,
+            options: { data: { user_id: userId, username } }
+        });
+        if (error) throw error;
+        if (!data.user) throw new Error('Supabase did not return a user account. Please try again.');
+        if (data.session) {
             await loadCurrentProfile();
+            if (!currentUser) throw new Error('Your account was created, but the workspace profile could not be loaded. Please sign in again.');
+            if (photoInput.files?.[0]) {
+                await uploadAvatar(photoInput.files[0], data.user.id);
+                await loadCurrentProfile();
+            }
+            alert('Account created successfully.');
+            showApplication();
+        } else {
+            document.getElementById('loginUser').value = email;
+            showLogin();
+            alert('Account created. Check your email for the confirmation link, then sign in.');
         }
-        alert('Account created successfully.');
-        showApplication();
-    } else {
-        alert('Account created. Check your email to confirm the address, then sign in.');
-        document.getElementById('loginUser').value = email;
-        showLogin();
+    } catch (error) {
+        console.error('Registration failed:', error);
+        alert('Could not create your profile: ' + (error.message || 'Unknown connection error.'));
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'CREATE PROFILE'; }
     }
 }
 async function login() {
+    if (!requireSupabase()) return;
+    const button = document.querySelector('#loginForm .primary-btn');
     const email = document.getElementById('loginUser').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
     if (!email || !password) { alert('Enter your email address and password.'); return; }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) { alert(error.message); return; }
-    await loadCurrentProfile();
-    showApplication();
+    if (button) { button.disabled = true; button.textContent = 'SIGNING IN…'; }
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (!data.user) throw new Error('Supabase did not return a signed-in user.');
+        await loadCurrentProfile();
+        if (!currentUser) throw new Error('You signed in, but your workspace profile could not be loaded.');
+        showApplication();
+    } catch (error) {
+        console.error('Login failed:', error);
+        alert('Sign-in failed: ' + (error.message || 'Unknown connection error.'));
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'SIGN IN'; }
+    }
 }
 async function loadCurrentProfile() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -1421,7 +1416,9 @@ function showApplication() {
     document.getElementById('currentDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
 async function logout() {
-    await supabase.auth.signOut();
+    if (!requireSupabase()) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) { alert('Could not sign out: ' + error.message); return; }
     currentUser = null;
     document.getElementById('application').classList.remove('authenticated');
     document.getElementById('loginScreen').style.display = 'flex';
@@ -1449,10 +1446,21 @@ async function saveProfile() {
     closeProfile();
 }
 async function restoreSession() {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    if (!error && session) {
-        await loadCurrentProfile();
-        if (currentUser) { showApplication(); return; }
+    if (!supabase) {
+        document.getElementById('application').classList.remove('authenticated');
+        document.getElementById('loginScreen').style.display = 'flex';
+        console.error('Workspace unavailable:', supabaseStartupError);
+        return;
+    }
+    try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (session) {
+            await loadCurrentProfile();
+            if (currentUser) { showApplication(); return; }
+        }
+    } catch (error) {
+        console.error('Session restoration failed:', error);
     }
     document.getElementById('application').classList.remove('authenticated');
     document.getElementById('loginScreen').style.display = 'flex';
