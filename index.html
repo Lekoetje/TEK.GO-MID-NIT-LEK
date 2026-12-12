@@ -1445,7 +1445,6 @@ async function saveProfile() {
     document.getElementById('headerPhoto').src = currentUser.photo;
     closeProfile();
 }
-async 
 const LOCAL_KEYS={clients:'midnight_store_clients',events:'midnight_store_events',activity:'midnight_store_activity'};
 function localRead(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return []}}
 function localWrite(key,value){localStorage.setItem(key,JSON.stringify(value))}
