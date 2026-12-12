@@ -1121,7 +1121,15 @@ footer {
                             <h2 id="websitePreviewTitle">Website preview</h2>
                             <button class="secondary-btn" onclick="closeWebsitePreview()">CLOSE PREVIEW</button>
                         </div>
-                        <iframe id="websitePreviewFrame" title="Uploaded website preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" style="display:block;width:100%;height:65vh;min-height:360px;background:white;border:1px solid var(--line)"></iframe>
+                        <iframe id="websitePreviewFrame" title="Uploaded website preview" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer" style="display:block;width:100%;height:65vh;min-height:360px;background:white;border:1px solid var(--line)"></iframe>
+                    </div>
+                </div>
+                <div id="systemManager" style="display:none">
+                    <div class="br-card" style="margin-bottom:18px">
+                        <h2>TEK.Go system preview</h2>
+                        <p style="margin-bottom:14px">Add the live TEK.Go law-firm system here as a private preview. The preview opens the current deployed system; it does not copy or modify its production database.</p>
+                        <button id="tekGoPreviewButton" class="primary-btn" onclick="uploadTekGoPreview()">ADD TEK.GO PREVIEW</button>
+                        <p id="systemPreviewStatus" class="br-muted" aria-live="polite"></p>
                     </div>
                 </div>
                 <div class="empty-state" id="folderEmptyState">
@@ -1603,10 +1611,40 @@ function openFolder(name) {
     document.getElementById('folderDescription').textContent = 'Files and projects in ' + name + '.';
     document.getElementById('folderEmptyTitle').textContent = name + ' is ready.';
     const isWebsiteFolder = name.toLowerCase() === 'website pages';
+    const isSystemsFolder = name.toLowerCase() === 'systems';
     document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
-    document.getElementById('folderEmptyState').style.display = isWebsiteFolder ? 'none' : 'block';
+    document.getElementById('systemManager').style.display = isSystemsFolder ? 'block' : 'none';
+    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder) ? 'none' : 'block';
     navigate('folderPage');
     if (isWebsiteFolder) loadWebsiteFiles();
+}
+
+async function uploadTekGoPreview() {
+    const button = document.getElementById('tekGoPreviewButton');
+    const status = document.getElementById('systemPreviewStatus');
+    if (!currentUser?.id) { status.textContent = 'Please sign in again.'; return; }
+    if (!(await requireSupabase())) { status.textContent = 'Supabase connection is unavailable.'; return; }
+    button.disabled = true;
+    button.textContent = 'ADDING PREVIEW…';
+    status.textContent = 'Saving the TEK.Go preview to Systems…';
+    try {
+        const target = 'https://tek-go.lekoetjeteboho.workers.dev/';
+        const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEK.Go — System Preview</title><style>html,body{margin:0;width:100%;height:100%;font:14px system-ui;background:#f4f7fc;color:#172640}header{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#10264a;color:#fff}a{color:#fff}iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#fff}</style></head><body><header><strong>TEK.Go · Live system preview</strong><a href="' + target + '" target="_blank" rel="noopener">Open separately ↗</a></header><iframe src="' + target + '" title="TEK.Go live preview" allow="clipboard-read; clipboard-write"></iframe></body></html>';
+        const path = currentUser.id + '/systems/TEK.Go-preview.html';
+        const { error } = await supabase.storage.from('midnight-private').upload(path, new Blob([html], {type:'text/html'}), {
+            upsert: true, contentType: 'text/html', cacheControl: '3600'
+        });
+        if (error) throw error;
+        recordActivity('Added TEK.Go system preview');
+        status.textContent = 'Saved. Opening preview…';
+        await previewWebsite(path, 'TEK.Go-preview.html');
+    } catch (error) {
+        console.error('TEK.Go preview upload failed:', error);
+        status.textContent = 'Could not add preview: ' + (error.message || 'Storage error');
+    } finally {
+        button.disabled = false;
+        button.textContent = 'ADD TEK.GO PREVIEW';
+    }
 }
 
 let websitePreviewPath = '';
