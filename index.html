@@ -1267,12 +1267,12 @@ let supabaseStartupError = '';
 let supabaseInitPromise = null;
 
 // The Supabase SDK is bundled locally by GitHub Actions; no external CDN is required.
-async function requireSupabase() {
+async function requireSupabase(notify = true) {
     if (supabase) return true;
     if (!SUPABASE_URL || !SUPABASE_KEY) {
         supabaseStartupError = 'Supabase is not connected yet. Create the Midnight Store project and add its project URL and publishable key.';
         console.error(supabaseStartupError);
-        alert(supabaseStartupError);
+        if (notify) alert(supabaseStartupError);
         return false;
     }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
@@ -1463,7 +1463,7 @@ async function saveProfile() {
     closeProfile();
 }
 async function restoreSession() {
-    if (!(await requireSupabase())) {
+    if (!(await requireSupabase(false))) {
         document.getElementById('application').classList.remove('authenticated');
         document.getElementById('loginScreen').style.display = 'flex';
         console.error('Workspace unavailable:', supabaseStartupError);
