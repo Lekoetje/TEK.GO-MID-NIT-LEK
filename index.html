@@ -1654,8 +1654,9 @@ async function uploadWebsiteHtml() {
         recordActivity('Uploaded website: ' + file.name);
         input.value = '';
         document.getElementById('websiteSelectedFile').textContent = 'No file selected';
-        showWebsiteStatus('Upload complete. Your website is now listed below.');
+        showWebsiteStatus('Upload complete. Opening your website preview…');
         await loadWebsiteFiles();
+        await previewWebsite(path, file.name);
     } catch (error) {
         console.error('Website upload failed:', error);
         showWebsiteStatus('Upload failed: ' + (error.message || 'Unknown error'), true);
