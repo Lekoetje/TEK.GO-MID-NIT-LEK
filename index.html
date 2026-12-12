@@ -1512,13 +1512,12 @@ function showApplication() {
     if (!currentUser) return;
     document.querySelectorAll('[data-owner-only]').forEach(el => { el.style.display = currentUser.isOwner ? '' : 'none'; });
     document.getElementById('application').classList.toggle('owner-mode', !!currentUser.isOwner);
-    const role = document.getElementById('headerUserId');
-    if (role) role.textContent = 'User ID: ' + currentUser.userId + (currentUser.isOwner ? ' · OWNER' : ' · USER');
+
     renderLocalWorkspace();
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('application').classList.add('authenticated');
     document.getElementById('headerUsername').textContent = currentUser.username;
-    document.getElementById('headerUserId').textContent = 'User ID: ' + currentUser.userId;
+    document.getElementById('headerUserId').textContent = 'User ID: ' + currentUser.userId + (currentUser.isOwner ? ' · OWNER' : ' · USER');
     document.getElementById('headerPhoto').src = currentUser.photo || defaultAvatar;
     document.getElementById('currentDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
