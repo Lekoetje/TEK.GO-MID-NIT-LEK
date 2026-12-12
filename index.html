@@ -1156,6 +1156,26 @@ footer {
                         <div id="storeProductList"><div class="empty-state">Your published PDFs will appear here.</div></div>
                     </div>
                 </div>
+                <div id="documentsManager" style="display:none">
+                    <div class="br-card" style="margin-bottom:18px">
+                        <h2>Document Services</h2>
+                        <p>Select a service to read its description, then send your request directly through WhatsApp.</p>
+                    </div>
+                    <div class="br-tabs" role="tablist" aria-label="Document services">
+                        <button class="br-tab active" type="button" onclick="selectDocumentService('proposal',this)">PROPOSAL WRITING</button>
+                        <button class="br-tab" type="button" onclick="selectDocumentService('cover',this)">COVER LETTER</button>
+                        <button class="br-tab" type="button" onclick="selectDocumentService('cv',this)">CV — FULL</button>
+                        <button class="br-tab" type="button" onclick="selectDocumentService('businessPlan',this)">BUSINESS PLAN</button>
+                        <button class="br-tab" type="button" onclick="selectDocumentService('businessProfile',this)">BUSINESS PROFILE</button>
+                    </div>
+                    <article class="br-card doc-service-panel" id="docServiceDescription" aria-live="polite">
+                        <h2 id="docServiceTitle">Proposal Writing</h2>
+                        <p id="docServiceText">Professional proposals structured around your objectives, activities, budget and expected outcomes.</p>
+                        <div class="br-note" id="docServiceIncludes">Includes clear objectives, background, activities, implementation plan and a suitable presentation.</div>
+                        <button class="br-send" id="docServiceSend" type="button" style="margin-top:18px" onclick="sendDocumentRequest()">SEND REQUEST ON WHATSAPP</button>
+                        <p class="br-muted">WhatsApp will open with your selected service already written in the message. You can add your details and send it there.</p>
+                    </article>
+                </div>
                 <div class="empty-state" id="folderEmptyState">
                     <strong id="folderEmptyTitle">Your folder is ready.</strong>
                     Files and projects will appear here when storage is connected.
@@ -1625,6 +1645,53 @@ function sendRegistrationWhatsApp(type) {
 }
 
 
+const documentServices = {
+    proposal: {
+        title: 'Proposal Writing',
+        description: 'A professionally structured proposal for funding, partnerships, projects or business opportunities.',
+        includes: 'Can cover your background, problem statement, objectives, activities, implementation plan, budget and expected results.'
+    },
+    cover: {
+        title: 'Cover Letter',
+        description: 'A tailored cover letter that introduces you and explains why you are suitable for a specific job or opportunity.',
+        includes: 'Prepared around the position, your relevant experience, skills and the employer or organisation.'
+    },
+    cv: {
+        title: 'CV — Full',
+        description: 'A complete, professionally organised curriculum vitae presenting your education, work history, skills and achievements.',
+        includes: 'Can include a profile summary, contact details, education, employment history, skills, references and relevant certificates.'
+    },
+    businessPlan: {
+        title: 'Business Plan',
+        description: 'A practical business plan to explain your business idea, how it will operate and how it can become sustainable.',
+        includes: 'Can include an executive summary, market overview, products or services, operations, marketing, management and financial projections.'
+    },
+    businessProfile: {
+        title: 'Business Profile',
+        description: 'A clear company or business profile for clients, tenders, partners, suppliers and other professional introductions.',
+        includes: 'Can include business overview, services, mission, experience, ownership, contact details and key capabilities.'
+    }
+};
+let selectedDocumentService = 'proposal';
+
+function selectDocumentService(key, button) {
+    const service = documentServices[key];
+    if (!service) return;
+    selectedDocumentService = key;
+    document.getElementById('docServiceTitle').textContent = service.title;
+    document.getElementById('docServiceText').textContent = service.description;
+    document.getElementById('docServiceIncludes').textContent = service.includes;
+    document.querySelectorAll('#documentsManager .br-tab').forEach(tab => tab.classList.remove('active'));
+    if (button) button.classList.add('active');
+}
+
+function sendDocumentRequest() {
+    const service = documentServices[selectedDocumentService];
+    if (!service) return;
+    const message = 'Hello, I would like to request your ' + service.title + ' service. Please let me know what information and documents you need from me.';
+    window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
+}
+
 function openFolder(name) {
     if (name === 'Business Registration') {
         navigate('businessRegistrationPage');
@@ -1637,10 +1704,13 @@ function openFolder(name) {
     const isWebsiteFolder = name.toLowerCase() === 'website pages';
     const isSystemsFolder = name.toLowerCase() === 'systems';
     const isPdfFolder = name.toLowerCase() === 'pdfs';
+    const isDocumentsFolder = name.toLowerCase() === 'documents';
     document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
     document.getElementById('systemManager').style.display = isSystemsFolder ? 'block' : 'none';
     document.getElementById('pdfStoreManager').style.display = isPdfFolder ? 'block' : 'none';
-    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder || isPdfFolder) ? 'none' : 'block';
+    document.getElementById('documentsManager').style.display = isDocumentsFolder ? 'block' : 'none';
+    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder || isPdfFolder || isDocumentsFolder) ? 'none' : 'block';
+    if (isDocumentsFolder) selectDocumentService('proposal', document.querySelector('#documentsManager .br-tab'));
     navigate('folderPage');
     if (isWebsiteFolder) loadWebsiteFiles();
     if (isPdfFolder) loadStoreProducts();
