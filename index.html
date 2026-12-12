@@ -1114,6 +1114,35 @@ footer {
                     </button>
                 </div>
 
+                <div id="graphicsDesignManager" style="display:none">
+                    <div class="br-card" style="max-width:780px">
+                        <h2>Let's design your event</h2>
+                        <p style="margin-bottom:16px">Choose what you need, describe your event and send the brief directly to us on WhatsApp.</p>
+                        <div class="br-form">
+                            <div>
+                                <label for="graphicsType">What would you like designed?</label>
+                                <select id="graphicsType" style="width:100%;background:#0b1728;border:1px solid #2b405d;color:#fff;padding:12px">
+                                    <option value="">Select a design type</option>
+                                    <option>Event poster / flyer</option>
+                                    <option>Wedding invitation</option>
+                                    <option>Birthday invitation</option>
+                                    <option>Funeral / memorial programme</option>
+                                    <option>Church event poster</option>
+                                    <option>Business advert / promotional flyer</option>
+                                    <option>Logo / brand identity</option>
+                                    <option>Social media graphics</option>
+                                    <option>Banner / business card</option>
+                                    <option>Other custom design</option>
+                                </select>
+                            </div>
+                            <div><label for="graphicsEvent">Event name or occasion</label><input id="graphicsEvent" type="text" maxlength="120" placeholder="e.g. Annual music festival"></div>
+                            <div><label for="graphicsDescription">Describe what you need</label><textarea id="graphicsDescription" maxlength="2000" placeholder="Tell us the event details, wording to appear, colours, style, venue and any other requirements..."></textarea></div>
+                            <div><label for="graphicsDate">Event date (optional)</label><input id="graphicsDate" type="text" maxlength="60" placeholder="e.g. 25 January 2027"></div>
+                            <button class="br-send" type="button" onclick="sendGraphicsRequest()">SEND DESIGN REQUEST ON WHATSAPP</button>
+                            <p id="graphicsRequestStatus" class="br-muted" aria-live="polite">WhatsApp will open with your request ready to send.</p>
+                        </div>
+                    </div>
+                </div>
                 <div id="websiteManager" style="display:none">
                     <div class="br-card" data-owner-only style="margin-bottom:18px">
                         <h2>Add a website to your gallery</h2>
@@ -1734,6 +1763,32 @@ function sendDocumentRequest() {
     window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
 }
 
+function sendGraphicsRequest() {
+    const type = document.getElementById('graphicsType').value;
+    const eventName = document.getElementById('graphicsEvent').value.trim();
+    const description = document.getElementById('graphicsDescription').value.trim();
+    const eventDate = document.getElementById('graphicsDate').value.trim();
+    const status = document.getElementById('graphicsRequestStatus');
+    if (!type || !description) {
+        status.textContent = 'Please choose a design type and describe what you need.';
+        status.style.color = 'var(--orange)';
+        return;
+    }
+    const message = [
+        'GRAPHICS DESIGN REQUEST',
+        '',
+        'Design type: ' + type,
+        eventName ? 'Event / occasion: ' + eventName : '',
+        eventDate ? 'Event date: ' + eventDate : '',
+        '',
+        'Requirements:',
+        description
+    ].filter(Boolean).join('\n');
+    window.open('https://wa.me/26663621898?text=' + encodeURIComponent(message), '_blank', 'noopener');
+    status.textContent = 'Your request is ready in WhatsApp. Press Send there to submit it.';
+    status.style.color = 'var(--green)';
+}
+
 function openFolder(name) {
     if (name === 'Business Registration') {
         navigate('businessRegistrationPage');
@@ -1744,14 +1799,16 @@ function openFolder(name) {
     document.getElementById('folderDescription').textContent = 'Files and projects in ' + name + '.';
     document.getElementById('folderEmptyTitle').textContent = name + ' is ready.';
     const isWebsiteFolder = name.toLowerCase() === 'website pages';
+    const isGraphicsFolder = name.toLowerCase() === 'graphics design';
     const isSystemsFolder = name.toLowerCase() === 'systems' && !!currentUser?.isOwner;
     const isPdfFolder = name.toLowerCase() === 'pdfs';
     const isDocumentsFolder = name.toLowerCase() === 'documents';
     document.getElementById('websiteManager').style.display = isWebsiteFolder ? 'block' : 'none';
+    document.getElementById('graphicsDesignManager').style.display = isGraphicsFolder ? 'block' : 'none';
     document.getElementById('systemManager').style.display = isSystemsFolder ? 'block' : 'none';
     document.getElementById('pdfStoreManager').style.display = isPdfFolder ? 'block' : 'none';
     document.getElementById('documentsManager').style.display = isDocumentsFolder ? 'block' : 'none';
-    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isSystemsFolder || isPdfFolder || isDocumentsFolder) ? 'none' : 'block';
+    document.getElementById('folderEmptyState').style.display = (isWebsiteFolder || isGraphicsFolder || isSystemsFolder || isPdfFolder || isDocumentsFolder) ? 'none' : 'block';
     if (isDocumentsFolder) selectDocumentService('proposal', document.querySelector('#documentsManager .br-tab'));
     navigate('folderPage');
     if (isWebsiteFolder) loadWebsiteGallery();
