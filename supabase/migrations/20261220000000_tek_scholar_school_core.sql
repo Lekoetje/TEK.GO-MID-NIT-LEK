@@ -342,18 +342,37 @@ create policy "finance roles read invoice lines" on public.invoice_lines for sel
 create policy "finance admins manage invoice lines" on public.invoice_lines for all to authenticated using (exists(select 1 from public.invoices i where i.id=invoice_id and public.has_school_role(i.school_id,array['super_admin','admin','bursar']))) with check (exists(select 1 from public.invoices i where i.id=invoice_id and public.has_school_role(i.school_id,array['super_admin','admin','bursar'])));
 create policy "finance roles read payments" on public.payments for select to authenticated using (public.has_school_role(school_id,array['super_admin','admin','principal','bursar']));
 create policy "bursar records payments" on public.payments for insert to authenticated with check (recorded_by=auth.uid() and public.has_school_role(school_id,array['super_admin','admin','bursar']));
-create policy "bursar voids payments" on public.payments for update to authenticated using (public.has_school_role(school_id,array['super_admin','admin','bursar'])) with check (public.has_school_role(school_id,array['super_admin','admin','bursar']));
+-- Payment corrections are append-only: void through the audited RPC, never edit/delete ledger rows.
+revoke update,delete on public.payments from authenticated;
+create or replace function public.void_school_payment(p_payment_id uuid,p_reason text)
+returns void language plpgsql security definer set search_path=public
+as $
+declare v_school_id uuid;
+begin
+ if length(trim(coalesce(p_reason,''))) < 5 then raise exception 'A clear void reason is required'; end if;
+ select school_id into v_school_id from public.payments where id=p_payment_id and voided_at is null;
+ if v_school_id is null then raise exception 'Payment not found or already voided'; end if;
+ if not public.has_school_role(v_school_id,array['super_admin','admin','bursar']) then raise exception 'Not authorised to void this payment'; end if;
+ update public.payments set voided_at=now(),voided_by=auth.uid(),void_reason=trim(p_reason) where id=p_payment_id;
+ insert into public.audit_logs(school_id,actor_id,action,entity,entity_id,after_data)
+ values(v_school_id,auth.uid(),'void','payment',p_payment_id::text,jsonb_build_object('reason',trim(p_reason)));
+end $;
+revoke all on function public.void_school_payment(uuid,text) from public;
+grant execute on function public.void_school_payment(uuid,text) to authenticated;
 
 create or replace function public.teacher_fee_status(p_student_ids uuid[],p_term_id uuid)
 returns table(student_id uuid,fee_status text)
 language plpgsql stable security definer set search_path=public
 as $$
 begin
- if not exists (
-   select 1 from public.enrolments e
-   join public.teacher_assignments a on a.school_id=e.school_id and a.class_id=e.class_id and a.term_id=e.term_id
-   where e.student_id=any(p_student_ids) and e.term_id=p_term_id and a.teacher_user_id=auth.uid()
- ) then raise exception 'Not authorised for these students'; end if;
+ if exists (
+   select 1 from unnest(p_student_ids) requested(student_id)
+   where not exists (
+     select 1 from public.enrolments e
+     join public.teacher_assignments a on a.school_id=e.school_id and a.class_id=e.class_id and a.term_id=e.term_id
+     where e.student_id=requested.student_id and e.term_id=p_term_id and a.teacher_user_id=auth.uid()
+   )
+ ) then raise exception 'Not authorised for one or more students'; end if;
  return query
  with student_invoices as (
    select i.student_id,i.id,
@@ -366,7 +385,11 @@ begin
    select s.id as student_id,count(si.id) as invoice_count,
      coalesce(sum(si.total_due),0) as due,coalesce(sum(si.total_paid),0) as paid
    from public.students s left join student_invoices si on si.student_id=s.id
-   where s.id=any(p_student_ids) group by s.id
+   where s.id=any(p_student_ids)
+     and exists(select 1 from public.enrolments e join public.teacher_assignments a
+       on a.school_id=e.school_id and a.class_id=e.class_id and a.term_id=e.term_id
+       where e.student_id=s.id and e.term_id=p_term_id and a.teacher_user_id=auth.uid())
+   group by s.id
  )
  select t.student_id,
    case when t.invoice_count=0 then 'No invoice'
