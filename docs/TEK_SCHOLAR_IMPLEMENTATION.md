@@ -47,3 +47,20 @@ The existing `supabase-config.js` on the frontend branch points to the Midnight 
 - Payments are auditable; corrections preserve history.
 - All user-facing school data is scoped to school membership.
 - Core module tests and role/IDOR tests pass before production.
+
+
+## First-school bootstrap (one-time, Supabase SQL Editor)
+After creating the dedicated TEK.SCHOLAR Supabase project and the first user through Supabase Auth, run this with the first user's Auth UUID. This administrative bootstrap is intentionally performed with the SQL Editor's privileged connection; ordinary users cannot create their own school-admin membership.
+
+```sql
+insert into public.schools (name,code,currency)
+values ('YOUR SCHOOL NAME','SCHOOL-CODE','LSL')
+returning id;
+
+-- Use the returned school UUID and the first Auth user UUID:
+insert into public.school_members (school_id,user_id,role,status)
+values ('SCHOOL_UUID','AUTH_USER_UUID','super_admin','active'),
+       ('SCHOOL_UUID','AUTH_USER_UUID','admin','active');
+```
+
+Then create the school's academic year, terms, classes, subjects and teacher assignments from the administrator workspace. Replace the sample school name/code before running the bootstrap. Do not paste database passwords or service-role keys into the browser application.
