@@ -19,7 +19,34 @@
 @media(max-width:760px){.sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-102%);box-shadow:20px 0 60px #0008}.sidebar.open{transform:translateX(0)}.menu-btn{display:block}.topbar{height:65px;padding:0 16px;gap:12px}.content{padding:22px 16px}.profile-info{display:none}.two-col{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome{align-items:flex-start;flex-direction:column}.date-chip{white-space:normal}}
 @media(max-width:420px){.grid{gap:9px}.stat-card{padding:14px;min-height:112px}.stat-card strong{font-size:23px}.module-grid{gap:9px}.module-card{padding:13px}.search{max-width:none}.top-actions{gap:9px}}
 </style>
-</head>
+
+/* TEK.SCHOLAR visual upgrade — 2026 school workspace */
+<style id="tek-scholar-2026-upgrade">
+:root{--bg:#081321;--sidebar:#0b192b;--panel:#10223a;--panel2:#152c49;--line:#203b5b;--blue:#4b9bff;--cyan:#38d4df;--radius:14px}
+body{background:radial-gradient(ellipse at 78% -15%,#153d63 0,transparent 38%),#081321}
+.sidebar{background:linear-gradient(180deg,#0c1c30 0%,#091626 100%);border-right-color:#1d3856}
+.brand-mark{background:linear-gradient(145deg,#268cff,#24c3d0);box-shadow:0 8px 24px #248fff45}
+.topbar{background:#0a1929ed;backdrop-filter:blur(18px);border-bottom-color:#1e3b5a}
+.content{padding:clamp(18px,3vw,34px)}
+.welcome{padding:25px 27px;border:1px solid #2a5278;border-radius:18px;background:linear-gradient(115deg,#12345a 0%,#102a46 52%,#103a49 100%);box-shadow:0 16px 40px #0003;position:relative;overflow:hidden}
+.welcome:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #5ab5e733;border-radius:50%;right:8%;top:-145px;box-shadow:0 0 0 28px #5ab5e70b,0 0 0 58px #5ab5e708;pointer-events:none}
+.welcome .eyebrow{color:#72d8e7}.welcome h1{font-size:clamp(26px,3.2vw,38px);letter-spacing:-1.2px}.welcome p{color:#c2d6eb}.date-chip{position:relative;z-index:1;background:#071b2b88;border-color:#4b7798;color:#d5e9f8}
+.stat-card,.panel,.module-card{border-radius:15px;box-shadow:0 10px 28px #0002}
+.stat-card{background:linear-gradient(145deg,#132944,#0f2035);border-color:#294766;min-height:118px}
+.stat-card strong{font-size:29px;color:#f3f8ff}.stat-icon{background:#1b4265;color:#6bd8e4;border-radius:10px;padding:8px}
+.section-row{margin-top:31px}.section-row h2,.panel h2{letter-spacing:-.3px}.module-grid{gap:13px}
+.module-card{background:linear-gradient(145deg,#142c48,#102139);border:1px solid #294766;min-height:140px;padding:19px;text-align:left;transition:transform .18s,border-color .18s,background .18s}
+.module-card:hover{transform:translateY(-3px);border-color:#4b9bff;background:linear-gradient(145deg,#19395c,#12304a)}
+.module-icon{width:37px;height:37px;display:grid;place-items:center;background:#1b4265;border-radius:11px;color:#71dce7;margin-bottom:13px}
+.module-card strong{display:block;font-size:13px;color:#f3f7ff}.module-card small{display:block;color:#9db2cb;line-height:1.55;margin-top:6px}
+.panel{background:linear-gradient(145deg,#122741,#0e1e32);border-color:#29425f}.empty-state{border:1px dashed #355575;background:#0b1b2d;border-radius:12px;padding:22px;color:#9eb4cc;line-height:1.6}.empty-state strong{display:block;color:#e7f1fc;margin-bottom:6px}
+.subpage .page-heading{margin-bottom:20px}.subpage .page-heading h1{font-size:30px;letter-spacing:-.8px}.section-placeholder .panel{padding:25px;min-height:210px}.coming-label{display:inline-flex;padding:7px 10px;border:1px solid #3c7296;border-radius:20px;background:#12344d;color:#7ce0e8;font-size:9px;font-weight:800;letter-spacing:1px;margin-bottom:17px}.placeholder-copy{max-width:780px;color:#afc1d6;line-height:1.8;margin-top:12px}.admin-note{margin-top:18px;padding:13px 15px;border-left:3px solid #4b9bff;background:#102b47;color:#c2d5e9;border-radius:0 9px 9px 0}
+.nav-link{border-radius:9px}.nav-link.active{background:linear-gradient(100deg,#1c5a966b,#137b8a30);border-color:#3d91d566}.footer{color:#647f9d}
+@media(max-width:900px){.content{padding:18px}.welcome{padding:21px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.welcome{align-items:flex-start;flex-direction:column}.date-chip{white-space:normal}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-card{padding:14px;min-height:135px}}
+</style>
+
+<style id="tek-scholar-status-style">.workspace-status{display:flex;align-items:center;gap:13px;margin:-10px 0 23px;padding:13px 16px;border:1px solid #315675;border-radius:12px;background:#0e263b;color:#dceaf8}.workspace-status .status-pulse{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#43d3b0;box-shadow:0 0 0 5px #43d3b01c}.workspace-status strong{display:block;font-size:11px;letter-spacing:.2px}.workspace-status small{display:block;color:#9eb4cc;font-size:10px;margin-top:4px;line-height:1.45}.workspace-status .status-tag{margin-left:auto;font-size:8px;letter-spacing:1px;font-weight:800;color:#7ce0e8;white-space:nowrap}@media(max-width:560px){.workspace-status{align-items:flex-start;flex-wrap:wrap}.workspace-status .status-tag{margin-left:22px}}</style></head>
 <body>
 <section class="login-screen" id="loginScreen">
  <div class="login-box">
@@ -68,6 +95,8 @@
   <div class="content">
    <section class="subpage active" id="dashboard">
     <div class="welcome"><div><div class="eyebrow" id="welcomeRole">SCHOOL MANAGEMENT</div><h1 id="welcomeTitle">Welcome to TEK.SCHOLAR</h1><p>Your school, organised in one connected workspace.</p></div><div class="date-chip" id="currentDate"></div></div>
+    
+    <div class="workspace-status" role="status"><span class="status-pulse"></span><div><strong>School workspace preview</strong><small>Core modules are laid out. Live school records will appear after the dedicated TEK.SCHOLAR database is connected.</small></div><span class="status-tag">SETUP IN PROGRESS</span></div>
     <div class="grid">
      <article class="stat-card"><div class="stat-top"><span>Total Students</span><span class="stat-icon">♙</span></div><strong>—</strong><small>Student records will appear here</small></article>
      <article class="stat-card"><div class="stat-top"><span>Teachers & Staff</span><span class="stat-icon">♟</span></div><strong>—</strong><small>Staff directory not connected</small></article>
