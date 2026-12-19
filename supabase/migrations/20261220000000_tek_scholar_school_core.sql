@@ -414,3 +414,45 @@ grant select on public.schools,public.school_members,public.academic_years,publi
 grant insert,update on public.schools,public.school_members,public.academic_years,public.terms,public.classes,public.subjects,public.students,public.enrolments,public.teacher_assignments,public.assessment_components,public.grading_scales,public.result_batches,public.results,public.attendance_records,public.report_cards to authenticated;
 grant select,insert,update on public.fee_items,public.invoices,public.invoice_lines,public.payments to authenticated;
 revoke all on public.payments,public.invoices,public.invoice_lines,public.fee_items from anon;
+
+
+-- Capture critical changes in an append-only audit trail.
+create or replace function public.capture_school_audit()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+declare
+ v_school_id uuid;
+ v_entity_id text;
+ v_before jsonb;
+ v_after jsonb;
+begin
+ if tg_op='DELETE' then
+   v_school_id:=old.school_id; v_entity_id:=old.id::text; v_before:=to_jsonb(old);
+ elsif tg_op='UPDATE' then
+   v_school_id:=new.school_id; v_entity_id:=new.id::text; v_before:=to_jsonb(old); v_after:=to_jsonb(new);
+ else
+   v_school_id:=new.school_id; v_entity_id:=new.id::text; v_after:=to_jsonb(new);
+ end if;
+ insert into public.audit_logs(school_id,actor_id,action,entity,entity_id,before_data,after_data)
+ values(v_school_id,auth.uid(),lower(tg_op),tg_table_name,v_entity_id,v_before,v_after);
+ if tg_op='DELETE' then return old; else return new; end if;
+end $$;
+
+drop trigger if exists audit_school_students on public.students;
+create trigger audit_school_students after insert or update or delete on public.students
+for each row execute function public.capture_school_audit();
+drop trigger if exists audit_school_results on public.results;
+create trigger audit_school_results after insert or update or delete on public.results
+for each row execute function public.capture_school_audit();
+drop trigger if exists audit_school_invoices on public.invoices;
+create trigger audit_school_invoices after insert or update or delete on public.invoices
+for each row execute function public.capture_school_audit();
+drop trigger if exists audit_school_payments on public.payments;
+create trigger audit_school_payments after insert or update or delete on public.payments
+for each row execute function public.capture_school_audit();
+drop trigger if exists audit_school_attendance on public.attendance_records;
+create trigger audit_school_attendance after insert or update or delete on public.attendance_records
+for each row execute function public.capture_school_audit();
+
+-- Audit rows are append-only for authenticated users.
+revoke update,delete on public.audit_logs from authenticated;
