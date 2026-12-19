@@ -150,18 +150,20 @@ async function loadCurrentProfile(){
  if(error){currentUser=null;alert('Your profile could not be checked: '+error.message);return;}
  if(!profile){const metadata=user.user_metadata||{},newProfile={id:user.id,user_id:String(metadata.user_id||user.id.slice(0,8)),username:String(metadata.username||('User '+user.id.slice(0,6))),email:user.email||''};const created=await supabase.from('profiles').insert(newProfile).select('*').single();if(created.error){currentUser=null;alert('Your account exists, but its profile could not be created: '+created.error.message);return;}profile=created.data;}
  let photo=defaultAvatar;if(profile.avatar_path){const {data}=await supabase.storage.from('school-private').createSignedUrl(profile.avatar_path,3600);if(data?.signedUrl)photo=data.signedUrl;}
- const {data:memberships,error:membershipError}=await supabase.from('school_members').select('school_id,role,status').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true}).limit(1);
+ const {data:memberships,error:membershipError}=await supabase.from('school_members').select('school_id,role,status').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true});
  if(membershipError){currentUser=null;alert('School access could not be checked: '+membershipError.message);return;}
- const membership=memberships?.[0];
- if(!membership){currentUser=null;alert('Your account is not yet approved for a TEK.SCHOLAR school. Ask the school administrator to grant access.');return;}
- const role=membership.role;
- currentUser={id:user.id,userId:profile.user_id,username:profile.username,email:profile.email,photo,schoolId:membership.school_id,role,isOwner:['super_admin','admin'].includes(role)};
+ if(!memberships?.length){currentUser=null;alert('Your account is not yet approved for a TEK.SCHOLAR school. Ask the school administrator to grant access.');return;}
+ const schoolId=memberships[0].school_id;
+ const roles=memberships.filter(m=>m.school_id===schoolId).map(m=>m.role);
+ const rolePriority=['super_admin','admin','principal','bursar','teacher','student'];
+ const role=rolePriority.find(r=>roles.includes(r))||roles[0];
+ currentUser={id:user.id,userId:profile.user_id,username:profile.username,email:profile.email,photo,schoolId,role,roles,isOwner:roles.some(r=>['super_admin','admin'].includes(r))};
 }
 function showApplication(){
  if(!currentUser)return;
  document.querySelectorAll('[data-owner-only]').forEach(el=>{el.classList.toggle('hidden',!currentUser.isOwner);});
  document.getElementById('application').classList.add('authenticated');document.getElementById('loginScreen').style.display='none';
- document.getElementById('headerUsername').textContent=currentUser.username||'School user';document.getElementById('headerUserId').textContent=currentUser.role.toUpperCase().replace('_',' ');
+ document.getElementById('headerUsername').textContent=currentUser.username||'School user';document.getElementById('headerUserId').textContent=currentUser.roles.map(r=>r.toUpperCase().replace('_',' ')).join(' / ');
  document.getElementById('headerPhoto').src=currentUser.photo||defaultAvatar;
  document.getElementById('welcomeRole').textContent=currentUser.isOwner?'ADMINISTRATOR OVERVIEW':currentUser.role.toUpperCase().replace('_',' ')+' WORKSPACE';
  document.getElementById('welcomeTitle').textContent=currentUser.isOwner?'Welcome back, '+(currentUser.username||'Administrator'):'Welcome, '+(currentUser.username||'Staff member');
