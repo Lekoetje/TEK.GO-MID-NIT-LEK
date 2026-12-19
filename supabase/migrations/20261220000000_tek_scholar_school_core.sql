@@ -328,7 +328,12 @@ alter table public.report_cards enable row level security;
 create policy "school members read school" on public.schools for select to authenticated using (public.is_school_member(id));
 create policy "school admins update school" on public.schools for update to authenticated using (public.has_school_role(id,array['super_admin','admin'])) with check (public.has_school_role(id,array['super_admin','admin']));
 create policy "members read memberships" on public.school_members for select to authenticated using (public.is_school_member(school_id));
-create policy "admins manage memberships" on public.school_members for all to authenticated using (public.has_school_role(school_id,array['super_admin','admin'])) with check (public.has_school_role(school_id,array['super_admin','admin']));
+create policy "admins manage memberships" on public.school_members for all to authenticated
+ using (public.has_school_role(school_id,array['super_admin','admin']))
+ with check (
+   public.has_school_role(school_id,array['super_admin','admin'])
+   and (role <> 'super_admin' or public.has_school_role(school_id,array['super_admin']))
+ );
 
 create policy "members read academic years" on public.academic_years for select to authenticated using (public.is_school_member(school_id));
 create policy "admins manage academic years" on public.academic_years for all to authenticated using (public.has_school_role(school_id,array['super_admin','admin'])) with check (public.has_school_role(school_id,array['super_admin','admin']));
@@ -341,7 +346,7 @@ create policy "admins manage subjects" on public.subjects for all to authenticat
 
 create policy "staff read student records" on public.students for select to authenticated using (
  public.has_school_role(school_id,array['super_admin','admin','principal','bursar']) or
- exists(select 1 from public.enrolments e where e.student_id=id and public.is_assigned_teacher(e.school_id,e.class_id,e.term_id)) or
+ exists(select 1 from public.enrolments e where e.student_id=students.id and public.is_assigned_teacher(e.school_id,e.class_id,e.term_id)) or
  student_user_id=auth.uid()
 );
 create policy "admins manage student records" on public.students for all to authenticated using (public.has_school_role(school_id,array['super_admin','admin'])) with check (public.has_school_role(school_id,array['super_admin','admin']));
