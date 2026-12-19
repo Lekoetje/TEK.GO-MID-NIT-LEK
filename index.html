@@ -110,8 +110,8 @@
 <script src="./supabase-config.js"></script>
 <script>
 /* TEK.SCHOLAR frontend. Existing Supabase authentication and administrator lookup are retained. */
-const SUPABASE_URL = window.MIDNIGHT_SUPABASE_CONFIG?.url || '';
-const SUPABASE_KEY = window.MIDNIGHT_SUPABASE_CONFIG?.publishableKey || '';
+const SUPABASE_URL = window.TEK_SCHOLAR_SUPABASE_CONFIG?.url || '';
+const SUPABASE_KEY = window.TEK_SCHOLAR_SUPABASE_CONFIG?.publishableKey || '';
 let supabase = null;
 let supabaseStartupError = '';
 async function requireSupabase(notify = true) {
@@ -149,18 +149,21 @@ async function loadCurrentProfile(){
  let {data:profile,error}=await supabase.from('profiles').select('*').eq('id',user.id).maybeSingle();
  if(error){currentUser=null;alert('Your profile could not be checked: '+error.message);return;}
  if(!profile){const metadata=user.user_metadata||{},newProfile={id:user.id,user_id:String(metadata.user_id||user.id.slice(0,8)),username:String(metadata.username||('User '+user.id.slice(0,6))),email:user.email||''};const created=await supabase.from('profiles').insert(newProfile).select('*').single();if(created.error){currentUser=null;alert('Your account exists, but its profile could not be created: '+created.error.message);return;}profile=created.data;}
- let photo=defaultAvatar;if(profile.avatar_path){const {data}=await supabase.storage.from('midnight-private').createSignedUrl(profile.avatar_path,3600);if(data?.signedUrl)photo=data.signedUrl;}
- const {data:ownerRecord,error:ownerError}=await supabase.from('store_admins').select('user_id').eq('singleton',true).maybeSingle();
- if(ownerError){currentUser=null;alert('Account permissions could not be checked: '+ownerError.message);return;}
- currentUser={id:user.id,userId:profile.user_id,username:profile.username,email:profile.email,photo,isOwner:ownerRecord?.user_id===user.id};
+ let photo=defaultAvatar;if(profile.avatar_path){const {data}=await supabase.storage.from('school-private').createSignedUrl(profile.avatar_path,3600);if(data?.signedUrl)photo=data.signedUrl;}
+ const {data:memberships,error:membershipError}=await supabase.from('school_members').select('school_id,role,status').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true}).limit(1);
+ if(membershipError){currentUser=null;alert('School access could not be checked: '+membershipError.message);return;}
+ const membership=memberships?.[0];
+ if(!membership){currentUser=null;alert('Your account is not yet approved for a TEK.SCHOLAR school. Ask the school administrator to grant access.');return;}
+ const role=membership.role;
+ currentUser={id:user.id,userId:profile.user_id,username:profile.username,email:profile.email,photo,schoolId:membership.school_id,role,isOwner:['super_admin','admin'].includes(role)};
 }
 function showApplication(){
  if(!currentUser)return;
  document.querySelectorAll('[data-owner-only]').forEach(el=>{el.classList.toggle('hidden',!currentUser.isOwner);});
  document.getElementById('application').classList.add('authenticated');document.getElementById('loginScreen').style.display='none';
- document.getElementById('headerUsername').textContent=currentUser.username||'School user';document.getElementById('headerUserId').textContent=currentUser.isOwner?'SCHOOL ADMINISTRATOR':'SCHOOL STAFF';
+ document.getElementById('headerUsername').textContent=currentUser.username||'School user';document.getElementById('headerUserId').textContent=currentUser.role.toUpperCase().replace('_',' ');
  document.getElementById('headerPhoto').src=currentUser.photo||defaultAvatar;
- document.getElementById('welcomeRole').textContent=currentUser.isOwner?'ADMINISTRATOR OVERVIEW':'SCHOOL STAFF WORKSPACE';
+ document.getElementById('welcomeRole').textContent=currentUser.isOwner?'ADMINISTRATOR OVERVIEW':currentUser.role.toUpperCase().replace('_',' ')+' WORKSPACE';
  document.getElementById('welcomeTitle').textContent=currentUser.isOwner?'Welcome back, '+(currentUser.username||'Administrator'):'Welcome, '+(currentUser.username||'Staff member');
  document.getElementById('currentDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  navigate('dashboard',document.querySelector('[data-page="dashboard"]'));
