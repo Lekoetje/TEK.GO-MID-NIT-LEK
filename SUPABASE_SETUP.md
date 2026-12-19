@@ -1,61 +1,35 @@
-# Midnight Store — Supabase connection
+# TEK.SCHOLAR — Supabase setup
 
-This repository is prepared for one Supabase project dedicated to Midnight Store.
+TEK.SCHOLAR must use its own Supabase project. **Do not reuse the Midnight Store Supabase project.**
 
-## 1. Create the Supabase project (your part)
+## 1. Create the dedicated project
+1. Create a new Supabase project for TEK.SCHOLAR.
+2. Keep its database password private.
+3. In Project Settings → API Keys, copy the Project URL and Publishable key.
+4. Set those two public values in `supabase-config.js` as `url` and `publishableKey`. Never use a service-role/secret key in browser code.
 
-1. Sign in to the **Midnight Store** Supabase account.
-2. Create one project in the **Midnight-Store** organization. Choose a strong database password and save it securely.
-3. Wait until the project status is healthy/ready.
-4. Open **Project Settings → API Keys** (or the project's **Connect** dialog).
-5. Copy the **Project URL** and the **Publishable key** (starts with `sb_publishable_`). Do not use a secret/service-role key in the website.
+## 2. Apply the school schema
+Run the SQL migration in `supabase/migrations/20261220000000_tek_scholar_school_core.sql` against the dedicated project only. Review the migration and verify it in a non-production project before using real student records.
 
-## 2. Connect the website
+## 3. Bootstrap the first administrator
+1. Create the first Auth user from Supabase Authentication.
+2. In the SQL Editor, create the school and attach the first user as `super_admin` and `admin`, following the bootstrap example in `docs/TEK_SCHOLAR_IMPLEMENTATION.md`.
+3. Create the academic year, terms, classes and subjects.
+4. Add staff Auth users and assign their school roles. Add teacher assignments before teachers enter marks or attendance.
 
-Edit `supabase-config.js` in GitHub and replace the two empty values:
+## 4. Access rules
+- Users without an active `school_members` record cannot enter the school workspace.
+- The administrator workspace is hidden from ordinary users and protected by database role checks.
+- Teachers are restricted to assigned classes and subjects.
+- Teacher fee status is returned only by `teacher_fee_status`; teachers must not receive invoice, payment, amount, receipt or transaction-reference fields.
+- Parent/guardian accounts are excluded from the initial release.
 
-- `url`: your Project URL, e.g. `https://PROJECT_REF.supabase.co`
-- `publishableKey`: your `sb_publishable_...` key
+## 5. Verification before launch
+- Test every role using separate test accounts.
+- Attempt cross-class and cross-subject ID changes.
+- Confirm teachers cannot query finance tables directly or infer payment details from search, exports or errors.
+- Verify result submission, approval and locking.
+- Verify payment voids preserve the ledger and record a reason.
+- Complete backup/restore and security review before importing real student data.
 
-Commit the change. The publishable key is designed for browser use; database Row Level Security still protects records. Never put a database password, personal access token, secret key, or service-role key in this file.
-
-## 3. Add GitHub Actions secrets (your part)
-
-In the GitHub repository open **Settings → Secrets and variables → Actions → New repository secret**. Add:
-
-| Secret name | Value |
-| --- | --- |
-| `SUPABASE_ACCESS_TOKEN` | A Supabase personal access token with permission to manage this project |
-| `SUPABASE_DB_PASSWORD` | The database password chosen when creating this project |
-
-Do not paste either secret into chat, source code, issues, or commit messages.
-
-## 4. Deploy the database schema
-
-1. Open the repository's **Actions** tab.
-2. Select **Connect Midnight Store Supabase**.
-3. Click **Run workflow**.
-4. Enter the Supabase project reference (the part after `/project/` in the dashboard URL).
-5. Select **APPLY** and run it.
-
-The workflow installs the Supabase CLI, validates the migration folder, applies the committed SQL migrations, and prints the migration status. Selecting **CANCEL** does not deploy anything.
-
-## 5. Enable the Data API for the app
-
-For newly created Supabase projects, the `public` schema may not be exposed to the Data API by default. In the Supabase Dashboard open **Project Settings → API → Data API** and ensure `public` is listed as an exposed schema. Keep Row Level Security enabled; the migration already enables RLS and grants the authenticated role only the required table permissions.
-
-## 6. Verify
-
-- The workflow must finish successfully.
-- In Supabase **Table Editor**, confirm the Midnight Store tables exist.
-- In **Storage**, confirm the private `midnight-private` bucket exists.
-- In **Authentication → Users**, create/test an account from the website.
-- Confirm the user can only access their own records.
-
-## Important security notes
-
-- The website uses only the public publishable key. That key is expected to be visible in browser code.
-- Keep the database password and Supabase access token in GitHub Actions secrets only.
-- Never add a Supabase secret/service-role key to this static website.
-- This workflow is manual; pushing ordinary website changes will not automatically alter the database.
-- Cloudflare deployment is a separate connection. This setup does not add Cloudflare credentials or change the existing Cloudflare deployment.
+The repository's previous Supabase configuration belonged to Midnight Store. It has been disconnected from this TEK.SCHOLAR branch to prevent school records being written to the wrong database. Sign-in will remain unavailable until the dedicated project values are supplied and configured.
