@@ -2,6 +2,40 @@
 -- Apply ONLY to the dedicated TEK.SCHOLAR Supabase project, never Midnight Store.
 create extension if not exists pgcrypto;
 
+-- Minimal account profile for the existing sign-in/profile UI.
+create table if not exists public.profiles (
+ id uuid primary key references auth.users(id) on delete cascade,
+ user_id text not null unique,
+ username text not null,
+ email text not null,
+ avatar_path text,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "tek scholar profile owner access" on public.profiles;
+create policy "tek scholar profile owner access" on public.profiles
+ for all to authenticated using (id=auth.uid()) with check (id=auth.uid());
+grant select,insert,update on public.profiles to authenticated;
+
+insert into storage.buckets(id,name,public,file_size_limit)
+values('school-private','school-private',false,52428800)
+on conflict(id) do update set public=false,file_size_limit=52428800;
+drop policy if exists "school private owner read" on storage.objects;
+create policy "school private owner read" on storage.objects for select to authenticated
+ using(bucket_id='school-private' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "school private owner upload" on storage.objects;
+create policy "school private owner upload" on storage.objects for insert to authenticated
+ with check(bucket_id='school-private' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "school private owner update" on storage.objects;
+create policy "school private owner update" on storage.objects for update to authenticated
+ using(bucket_id='school-private' and (storage.foldername(name))[1]=auth.uid()::text)
+ with check(bucket_id='school-private' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "school private owner delete" on storage.objects;
+create policy "school private owner delete" on storage.objects for delete to authenticated
+ using(bucket_id='school-private' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
 create table if not exists public.schools (
   id uuid primary key default gen_random_uuid(),
   name text not null,
